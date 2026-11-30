@@ -468,6 +468,11 @@ class TBTTM_Rest {
 			// in place and needs no request to show it.
 			'lessons'   => $class_id ? self::lessons( $class_id ) : array(),
 			'url'       => TBTTM_DB::STATUS_PUBLISHED === $row->status ? TBTTM_Urls::test_url( $row->slug ) : '',
+			// The builder's "Preview as a student", drafts included. This
+			// payload only ever goes to the owner; the student page shows a
+			// draft to its owner alone (TBTTM_Player). `url` stays empty for a
+			// draft, so nothing shares a draft by mistake.
+			'preview_url' => TBTTM_Urls::test_url( $row->slug ),
 			'attempts'  => TBTTM_DB::count_finished_attempts( (int) $row->id ),
 			'questions' => array_values( $questions ),
 		);

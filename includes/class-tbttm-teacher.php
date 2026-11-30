@@ -162,7 +162,7 @@ class TBTTM_Teacher {
 		$url = TBTTM_Urls::library_url();
 		if ( '' !== $url ) {
 			$url = $args ? add_query_arg( array_map( 'rawurlencode', $args ), $url ) : $url;
-			echo '<a class="tbttm-btn tbttm-btn--ghost tbttm-backlink" href="' . esc_url( $url ) . '">' . esc_html__( '← Back to tests', 'tbt-test-maker' ) . '</a>';
+			echo '<a class="tbttm-btn tbttm-btn--plain tbttm-backlink" href="' . esc_url( $url ) . '">' . esc_html__( '← Back to tests', 'tbt-test-maker' ) . '</a>';
 		}
 	}
 
@@ -378,7 +378,7 @@ class TBTTM_Teacher {
 							?>
 						</span>
 					<?php endif; ?>
-					<?php if ( $published ) : ?>
+					<?php if ( $published || $t['attempts'] > 0 ) : ?>
 						<span>
 							<?php
 							/* translators: %d: number of finished attempts. */
