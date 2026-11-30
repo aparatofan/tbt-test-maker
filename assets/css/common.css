@@ -17,6 +17,10 @@
 	--tbttm-periwinkle: color-mix(in srgb, var(--tbt-blue) 45%, var(--tbt-surface));
 	--tbttm-faint: color-mix(in srgb, var(--tbt-muted) 75%, var(--tbt-surface));
 	--tbttm-hero-soft: color-mix(in srgb, var(--tbt-surface) 82%, transparent);
+	/* Approve and share standard values with no shared token: the primary
+	   pill's hover (#4B84CE in Drill) and the share divider (#E8F0FB). */
+	--tbttm-action-hover: color-mix(in srgb, var(--tbt-blue) 72%, var(--tbt-surface));
+	--tbttm-line-soft: color-mix(in srgb, var(--tbt-border) 50%, var(--tbt-surface));
 
 	/* The plugin's own colour: identity only (stage bars, stage numbers,
 	   eyebrows, the library spine), never state or interaction, which stay
@@ -280,23 +284,35 @@
 	transform: none;
 }
 
+.tbttm .tbttm-btn:active:not(:disabled) {
+	transform: translateY(1px);
+}
+
+/* The primary pill, the TBT button rule (Translation Drill): uppercase,
+   tracked, blue with the action shadow; a lighter blue on hover. */
 .tbttm .tbttm-btn--primary {
+	padding: 17px 48px;
 	border-color: var(--tbt-blue);
 	background: var(--tbt-blue);
 	color: var(--tbttm-white);
+	letter-spacing: var(--tbt-button-track);
+	text-transform: var(--tbt-button-case);
+	box-shadow: var(--tbt-shadow-action);
 }
 
 .tbttm .tbttm-btn--primary:hover {
-	border-color: var(--tbt-blue-dark);
-	background: var(--tbt-blue-dark);
+	border-color: var(--tbttm-action-hover);
+	background: var(--tbttm-action-hover);
 	color: var(--tbttm-white);
-	transform: translateY(-1px);
 }
 
 .tbttm .tbttm-btn--primary:disabled:hover {
 	border-color: var(--tbt-blue);
 	background: var(--tbt-blue);
-	transform: none;
+}
+
+.tbttm .tbttm-btn--primary:focus-visible {
+	box-shadow: var(--tbt-shadow-action), var(--tbt-focus-ring);
 }
 
 .tbttm .tbttm-btn--cta {
@@ -324,9 +340,41 @@
 	font-size: 14px;
 }
 
-.tbttm .tbttm-btn--ghost {
+/* A quiet button with no outline: Back to tests, Cancel, Stay, Answers. */
+.tbttm .tbttm-btn--plain {
 	border-color: transparent;
 	background: none;
+}
+
+/* Translation Drill's ghost pill: Roboto Slab, sentence case, a light
+   outline. Ghost + fill is the same pill in solid blue (Open). */
+.tbttm .tbttm-btn--ghost {
+	min-height: 0;
+	padding: 9px 24px;
+	border: 1.5px solid var(--tbt-border);
+	background: var(--tbt-surface);
+	color: var(--tbt-blue-dark);
+	font-family: var(--tbt-font-content);
+	font-size: 15px;
+	letter-spacing: .01em;
+}
+
+.tbttm .tbttm-btn--ghost:hover {
+	border-color: var(--tbt-blue);
+	background: var(--tbttm-blue-wash);
+	color: var(--tbt-blue-dark);
+}
+
+.tbttm .tbttm-btn--ghost.tbttm-btn--fill {
+	border-color: var(--tbt-blue);
+	background: var(--tbt-blue);
+	color: var(--tbttm-white);
+}
+
+.tbttm .tbttm-btn--ghost.tbttm-btn--fill:hover {
+	border-color: var(--tbt-blue-dark);
+	background: var(--tbt-blue-dark);
+	color: var(--tbttm-white);
 }
 
 .tbttm .tbttm-btn--danger {
@@ -399,6 +447,15 @@
 	.tbttm .tbttm-btn--cta {
 		width: 100%;
 		min-width: 0;
+	}
+}
+
+/* Narrow screens: the primary pill keeps its height and loses side
+   padding, as Translation Drill's does under 580px. */
+@media (max-width: 580px) {
+	.tbttm .tbttm-btn--primary {
+		padding-right: 16px;
+		padding-left: 16px;
 	}
 }
 

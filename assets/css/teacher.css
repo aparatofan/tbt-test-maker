@@ -336,6 +336,7 @@ body {
 }
 
 .tbttm .tbttm-test-row__share .tbttm-share {
+	margin-top: 0;
 	padding: 24px;
 	border: 1px solid var(--tbt-border);
 	border-radius: var(--tbt-radius-card);
@@ -732,14 +733,15 @@ body {
 }
 
 /* Outlined buttons on the teacher page: a stronger blue outline than the
-   shared default. Primary, ghost, danger and CTA buttons keep their own look. */
-.tbttm.tbttm--teacher .tbttm-btn:not(.tbttm-btn--primary, .tbttm-btn--ghost, .tbttm-btn--danger, .tbttm-btn--cta) {
+   shared default. Primary, ghost, plain, danger and CTA buttons keep their
+   own look. */
+.tbttm.tbttm--teacher .tbttm-btn:not(.tbttm-btn--primary, .tbttm-btn--ghost, .tbttm-btn--plain, .tbttm-btn--danger, .tbttm-btn--cta) {
 	border: 1.5px solid var(--tbt-blue);
 	background: var(--tbt-surface);
 	color: var(--tbt-blue-dark);
 }
 
-.tbttm.tbttm--teacher .tbttm-btn:not(.tbttm-btn--primary, .tbttm-btn--ghost, .tbttm-btn--danger, .tbttm-btn--cta):hover {
+.tbttm.tbttm--teacher .tbttm-btn:not(.tbttm-btn--primary, .tbttm-btn--ghost, .tbttm-btn--plain, .tbttm-btn--danger, .tbttm-btn--cta):hover {
 	border-color: var(--tbt-blue-dark);
 	background: var(--tbt-selected-bg);
 }
@@ -1057,39 +1059,54 @@ body {
 	font-weight: 600;
 }
 
-/* "Create another test", centred under the last stage, as Swipe's and
-   Translation Drill's are. */
-.tbttm .tbttm-another {
-	display: flex;
-	justify-content: center;
-	margin: 0 0 16px;
+/* ---------- Approve and share ----------
+   docs/APPROVE-AND-SHARE-STANDARD.md: Translation Drill's rules with the
+   tbttm- prefix, on this plugin's tokens. */
+
+.tbttm .tbttm-approve .tbttm-note--error {
+	margin-bottom: 24px;
 }
 
-.tbttm .tbttm-another .tbttm-btn {
-	min-height: 48px;
-	padding: 0 40px;
-}
-
-/* ---------- Save bar ---------- */
-
-.tbttm .tbttm-savebar {
+.tbttm .tbttm-save-row {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 12px;
 	align-items: center;
 }
 
-.tbttm .tbttm-savebar .tbttm-note {
-	flex: 1 1 320px;
+.tbttm .tbttm-save-row .tbttm-linkbtn {
+	margin: 0;
+	font-family: var(--tbt-font-ui);
+	font-size: 15px;
 }
 
-/* ---------- Share (as in Translation Drill: QR beside the link) ---------- */
+.tbttm .tbttm-save-row .tbttm-linkbtn:disabled {
+	opacity: .5;
+	cursor: default;
+}
+
+.tbttm .tbttm-saved-msg {
+	min-height: 1.5em;
+	margin: 12px 0 0;
+	color: var(--tbt-success);
+	font-family: var(--tbt-font-ui);
+	font-size: 15px;
+	font-weight: 600;
+}
 
 .tbttm .tbttm-share {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
 	gap: 32px;
 	align-items: center;
+	margin-top: 24px;
+	padding-top: 24px;
+	border-top: 2px solid var(--tbttm-line-soft);
+}
+
+/* No student page yet: no QR code, so no QR column. */
+.tbttm .tbttm-share--nolink {
+	grid-template-columns: minmax(0, 1fr);
 }
 
 .tbttm .tbttm-qr {
@@ -1111,30 +1128,69 @@ body {
 	height: 176px;
 }
 
-.tbttm .tbttm-share__body {
-	display: flex;
-	flex-direction: column;
-	gap: 24px;
+.tbttm .tbttm-share-body {
 	min-width: 0;
 }
 
-.tbttm .tbttm-copyrow {
+.tbttm .tbttm-share-extra {
+	margin-top: 24px;
+}
+
+.tbttm .tbttm-label {
+	display: block;
+	margin-bottom: 8px;
+	color: var(--tbt-ink);
+	font-family: var(--tbt-font-content);
+	font-size: 15px;
+	font-weight: 600;
+}
+
+.tbttm .tbttm-help {
+	margin: 8px 0 0;
+	color: var(--tbt-muted);
+	font-family: var(--tbt-font-ui);
+	font-size: 15px;
+	line-height: 1.5;
+}
+
+.tbttm .tbttm-linkrow {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 12px;
 	align-items: center;
 }
 
-.tbttm .tbttm-copyrow .tbttm-input {
+.tbttm .tbttm-linkrow .tbttm-input {
 	flex: 1 1 260px;
 	width: auto;
 	min-width: 0;
 }
 
-@media (max-width: 760px) {
+.tbttm .tbttm-input--mono {
+	background: var(--tbt-surface);
+	font-family: var(--tbt-font-identity);
+	font-size: 14px;
+}
+
+/* "Create another test", centred under Stage 4, outside the card. The
+   stages' 40px gap less 8px gives the standard's 32px above it. */
+.tbttm .tbttm-another-row {
+	display: flex;
+	justify-content: center;
+	margin: -8px 0 48px;
+}
+
+@media (max-width: 920px) {
 	.tbttm .tbttm-share {
 		grid-template-columns: minmax(0, 1fr);
 		justify-items: start;
+	}
+}
+
+@media (max-width: 580px) {
+	.tbttm .tbttm-save-row .tbttm-btn--primary,
+	.tbttm .tbttm-another-row .tbttm-btn--primary {
+		width: 100%;
 	}
 }
 

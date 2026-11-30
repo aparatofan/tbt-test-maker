@@ -185,25 +185,27 @@
 	 */
 	function shareBodyHtml( t, uid ) {
 		var code = '[tbt_test test="' + t.slug + '"]';
-		var html = '<div class="tbttm-share">';
+		var html = '<div class="tbttm-share' + ( t.url ? '' : ' tbttm-share--nolink' ) + '">';
 		if ( t.url ) {
 			html += '<figure class="tbttm-qr" data-tbttm-qr="' + esc( t.url ) + '" aria-label="QR code for the student link"></figure>';
 		}
-		html += '<div class="tbttm-share__body">';
+		html += '<div class="tbttm-share-body">';
 		if ( t.url ) {
-			html += '<div class="tbttm-field"><label class="tbttm-field__label" for="tbttm-share-url-' + uid + '">Student link</label>'
-				+ '<div class="tbttm-copyrow"><input class="tbttm-input" id="tbttm-share-url-' + uid + '" type="text" readonly value="' + esc( t.url ) + '">'
-				+ '<button type="button" class="tbttm-btn" data-act="copy" data-copy="' + esc( t.url ) + '" data-label="Copy link">Copy link</button>'
-				+ '<a class="tbttm-btn tbttm-btn--ghost" href="' + esc( t.url ) + '" target="_blank" rel="noopener">Open</a></div>'
-				+ ( t.access === 'open' ? '<span class="tbttm-hint">Anyone with this link can take the test.</span>' : '' )
-				+ '<span class="tbttm-hint">' + ( t.access === 'open' ? '' : 'Students log in to TBT to open it. ' ) + 'The link stays the same when you edit the test later.</span></div>';
+			html += '<label class="tbttm-label" for="tbttm-share-url-' + uid + '">Student link</label>'
+				+ '<div class="tbttm-linkrow"><input class="tbttm-input tbttm-input--mono" id="tbttm-share-url-' + uid + '" type="text" readonly value="' + esc( t.url ) + '">'
+				+ '<button type="button" class="tbttm-btn tbttm-btn--ghost" data-act="copy" data-copy="' + esc( t.url ) + '" data-label="Copy link">Copy link</button>'
+				+ '<a class="tbttm-btn tbttm-btn--ghost tbttm-btn--fill" href="' + esc( t.url ) + '" target="_blank" rel="noopener">Open</a></div>'
+				+ '<p class="tbttm-help">' + ( t.access === 'open'
+					? 'Anyone with the link can take the test — no login needed.'
+					: 'Students must be logged in to TBT to open it.' )
+				+ ' The link stays the same when you edit the test later.</p>';
 		} else {
 			html += '<p class="tbttm-note">No student page is set yet, so the test has no link. An administrator can choose it in Test Maker Settings. The shortcode below works already.</p>';
 		}
-		html += '<div class="tbttm-field"><label class="tbttm-field__label" for="tbttm-share-code-' + uid + '">Put it in a lesson</label>'
-			+ '<div class="tbttm-copyrow"><input class="tbttm-input" id="tbttm-share-code-' + uid + '" type="text" readonly value="' + esc( code ) + '">'
-			+ '<button type="button" class="tbttm-btn" data-act="copy" data-copy="' + esc( code ) + '" data-label="Copy shortcode">Copy shortcode</button></div>'
-			+ '<span class="tbttm-hint">Paste it into any page or post, such as a lesson in Divi, and the test appears there.</span></div>';
+		html += '<div class="tbttm-share-extra"><label class="tbttm-label" for="tbttm-share-code-' + uid + '">Put it in a lesson</label>'
+			+ '<div class="tbttm-linkrow"><input class="tbttm-input tbttm-input--mono" id="tbttm-share-code-' + uid + '" type="text" readonly value="' + esc( code ) + '">'
+			+ '<button type="button" class="tbttm-btn tbttm-btn--ghost" data-act="copy" data-copy="' + esc( code ) + '" data-label="Copy shortcode">Copy shortcode</button></div>'
+			+ '<p class="tbttm-help">Paste it into any page or post, such as a lesson in Divi, and the test appears there.</p></div>';
 		return html + '</div></div>';
 	}
 
@@ -232,7 +234,7 @@
 	/** A Copy button: copy its data-copy, read "Copied" for a moment. */
 	function copyButton( b ) {
 		copyText( b.dataset.copy ).then( function () {
-			b.textContent = 'Copied';
+			b.textContent = 'Copied!';
 		}, function () {
 			var field = b.parentNode.querySelector( 'input' );
 			if ( field ) {
@@ -256,7 +258,7 @@
 			+ '<div class="tbttm-test-row__main"><h3 class="tbttm-test-row__title">' + esc( t.title ) + '</h3>'
 			+ '<p class="tbttm-test-row__meta"><span class="tbttm-badge ' + ( pub ? 'tbttm-badge--published' : 'tbttm-badge--draft' ) + '">' + ( pub ? 'Published' : 'Draft' ) + '</span>'
 			+ factsOf( t ).map( function ( f ) { return '<span>' + esc( f ) + '</span>'; } ).join( '' )
-			+ ( pub ? '<span>' + ( results
+			+ ( pub || t.attempts > 0 ? '<span>' + ( results
 				? '<a class="tbttm-test-row__count" href="' + esc( results ) + '" data-tbttm-results-link data-href="' + esc( results ) + '">' + plural( t.attempts, 'attempt', 'attempts' ) + '</a>'
 				: plural( t.attempts, 'attempt', 'attempts' ) ) + '</span>' : '' )
 			+ ( t.edited ? '<span>Edited ' + esc( t.edited ) + '</span>' : '' ) + '</p></div>'
@@ -686,7 +688,7 @@
 			if ( del === a.id ) {
 				html += '<span class="tbttm-confirm" role="alert"><span>Remove this attempt?</span>'
 					+ '<button type="button" class="tbttm-btn tbttm-btn--small tbttm-btn--danger" data-act="del-yes" data-att="' + a.id + '"' + ( delBusy ? ' disabled' : '' ) + '>Remove attempt</button>'
-					+ '<button type="button" class="tbttm-btn tbttm-btn--small tbttm-btn--ghost" data-act="del-no"' + ( delBusy ? ' disabled' : '' ) + '>Cancel</button>'
+					+ '<button type="button" class="tbttm-btn tbttm-btn--small tbttm-btn--plain" data-act="del-no"' + ( delBusy ? ' disabled' : '' ) + '>Cancel</button>'
 					+ ( delError ? '<span class="tbttm-note tbttm-note--error">' + esc( delError ) + '</span>' : '' ) + '</span>';
 			} else {
 				html += ( got.certificate
@@ -740,7 +742,7 @@
 					+ '<span class="tbttm-rmeter" aria-hidden="true"><i style="width:' + Math.max( 0, Math.min( 100, +a.percent || 0 ) ) + '%"></i></span></td>'
 					+ '<td class="tbttm-rt__num">' + esc( fmtTime( a.seconds ) ) + '</td>'
 					+ ( pass ? '<td><span class="tbttm-badge ' + ( a.passed ? 'tbttm-badge--published' : 'tbttm-badge--draft' ) + '">' + ( a.passed ? 'Passed' : 'Not passed' ) + '</span></td>' : '' )
-					+ '<td class="tbttm-rt__act"><button type="button" class="tbttm-btn tbttm-btn--small tbttm-btn--ghost" data-act="answers" data-att="' + a.id + '" aria-expanded="' + isOpen + '">' + ( isOpen ? 'Close' : 'Answers' ) + '</button></td></tr>';
+					+ '<td class="tbttm-rt__act"><button type="button" class="tbttm-btn tbttm-btn--small tbttm-btn--plain" data-act="answers" data-att="' + a.id + '" aria-expanded="' + isOpen + '">' + ( isOpen ? 'Close' : 'Answers' ) + '</button></td></tr>';
 				if ( isOpen ) {
 					html += '<tr class="tbttm-rt__detail"><td colspan="' + cols + '">' + detailHtml( a ) + '</td></tr>';
 				}
@@ -1097,11 +1099,12 @@
 			status: src ? src.status : 'draft',
 			slug: src ? src.slug : '',
 			url: src ? src.url : '',
+			preview_url: src && src.preview_url ? src.preview_url : '',
 			feedback: src ? src.feedback : 'end',
 			bulls: src ? !! src.bulls : true,
 			pass_mark: src && src.pass_mark ? String( src.pass_mark ) : '',
 			access: src && src.access === 'open' ? 'open' : 'login',
-			// What the saved test says: the Share stage describes the link
+			// What the saved test says: the share panel describes the link
 			// as it works now, not as the unsaved form would make it.
 			savedAccess: src && src.access === 'open' ? 'open' : 'login',
 			class_id: src && src.class_id ? +src.class_id : 0,
@@ -1184,7 +1187,7 @@
 						+ '<input class="tbttm-input tbttm-input--content" id="tbttm-qo-' + q.key + '-' + k + '" type="text" maxlength="300" data-q="' + q.key + '" data-o="' + k + '" value="' + esc( o ) + '" aria-label="Answer ' + LETTERS[ k ] + '">'
 						+ '<button type="button" class="tbttm-icon tbttm-icon--del" data-act="delo" data-q="' + q.key + '" data-k="' + k + '"' + ( q.options.length <= 2 ? ' disabled' : '' ) + ' aria-label="Remove answer ' + LETTERS[ k ] + '">×</button></div>';
 				} );
-				html += '</div><div class="tbttm-rowline"><button type="button" class="tbttm-btn tbttm-btn--small tbttm-btn--ghost" data-act="addo" data-q="' + q.key + '"' + ( q.options.length >= MAX_OPTIONS ? ' disabled' : '' ) + '>Add answer</button></div></div>'
+				html += '</div><div class="tbttm-rowline"><button type="button" class="tbttm-btn tbttm-btn--small tbttm-btn--plain" data-act="addo" data-q="' + q.key + '"' + ( q.options.length >= MAX_OPTIONS ? ' disabled' : '' ) + '>Add answer</button></div></div>'
 					+ '</div>';
 			}
 			return html + '</div>';
@@ -1245,7 +1248,7 @@
 					? '<button type="button" class="tbttm-btn tbttm-btn--primary" data-act="imp-add">Add ' + plural( good.length, 'question', 'questions' ) + '</button>'
 						+ '<button type="button" class="tbttm-btn" data-act="imp-check">Check again</button>'
 					: '<button type="button" class="tbttm-btn tbttm-btn--primary" data-act="imp-check">Check rows</button>' )
-				+ '<button type="button" class="tbttm-btn tbttm-btn--ghost" data-act="imp-close">Cancel</button></div></div>';
+				+ '<button type="button" class="tbttm-btn tbttm-btn--plain" data-act="imp-close">Cancel</button></div></div>';
 			return html;
 		}
 
@@ -1261,27 +1264,43 @@
 		/**
 		 * "Create another test": the TBT generator rule, as in Swipe and
 		 * Translation Drill. Starting the next test ends the whole flow rather
-		 * than the Share stage, so the button sits centred under the stages,
-		 * outside any card, once the test is published and shareable.
+		 * than Stage 4, so the button sits centred under the stages, outside
+		 * any card. It follows the share panel: published and with a link.
 		 * Unsaved changes still raise the browser's own "leave site?" prompt.
 		 */
 		function anotherHtml() {
-			if ( d.status !== 'published' || ! CFG.newUrl ) {
+			if ( d.status !== 'published' || ! d.url || ! CFG.newUrl ) {
 				return '';
 			}
-			return '<div class="tbttm-another"><a class="tbttm-btn tbttm-btn--primary" href="' + esc( CFG.newUrl ) + '">Create another test</a></div>';
+			return '<div class="tbttm-another-row"><a class="tbttm-btn tbttm-btn--primary" href="' + esc( CFG.newUrl ) + '">Create another test</a></div>';
 		}
 
-		/** The builder's Share stage card. A draft has nothing to share yet. */
-		function shareHtml() {
-			var html = '<section class="tbttm-stage tbttm-stage--numbered" id="tbttm-share">'
-				+ stageHead( 4, 'Share', 'Send students the link or the QR code, or put the test in a lesson page.' );
-			if ( d.status !== 'published' || ! d.slug ) {
-				return html + '<p class="tbttm-muted">' + ( d.id
-					? 'This test is a draft, so it has no link yet. Publish it to share it with your students.'
-					: 'Save and publish the test to share it with your students.' ) + '</p></section>';
-			}
-			return html + shareBodyHtml( { slug: d.slug, url: d.url, access: d.savedAccess }, 'b' ) + '</section>';
+		/**
+		 * Stage 4, Approve and share: docs/APPROVE-AND-SHARE-STANDARD.md, with
+		 * Translation Drill as the reference. Errors from saving sit at the
+		 * top of the card; the status line under the buttons is never an error.
+		 */
+		function approveHtml() {
+			var pub = d.status === 'published';
+			var off = saving ? ' disabled' : '';
+			var state = ! d.id ? 'Not saved yet.'
+				: ( pub ? 'Published — students with the link can take the test.' : 'Draft — students cannot open it yet.' );
+			var html = '<section class="tbttm-stage tbttm-stage--numbered" data-stage="4">'
+				+ stageHead( 4, 'Approve and share', esc( state ) )
+				+ '<div class="tbttm-approve">'
+				+ ( msg && msg.type === 'err' ? '<p class="tbttm-note tbttm-note--error" id="tbttm-save-error" role="alert">' + esc( msg.text ) + '</p>' : '' )
+				+ '<div class="tbttm-save-row">'
+				+ ( pub ? '' : '<button type="button" class="tbttm-btn tbttm-btn--ghost" data-act="save"' + off + '>Save draft</button>' )
+				+ ( d.id && d.preview_url ? '<a class="tbttm-btn tbttm-btn--ghost" href="' + esc( d.preview_url ) + '" target="_blank" rel="noopener">Preview as a student</a>' : '' )
+				+ '<button type="button" class="tbttm-btn tbttm-btn--primary" data-act="publish"' + off + '>' + ( pub ? 'Save changes' : 'Approve and publish' ) + '</button>'
+				+ ( pub ? '<button type="button" class="tbttm-linkbtn" data-act="unpublish"' + off + '>Back to draft</button>' : '' )
+				+ '</div>'
+				+ '<p class="tbttm-saved-msg" role="status" aria-live="polite">' + ( msg && msg.type === 'ok' ? esc( msg.text ) : '' ) + '</p>'
+				// The share panel needs a published test. Without a student
+				// page it keeps the note and the shortcode, with no link.
+				+ ( pub && d.slug ? '<div id="tbttm-share">' + shareBodyHtml( { slug: d.slug, url: d.url, access: d.savedAccess }, 'b' ) + '</div>' : '' )
+				+ '</div></section>';
+			return html;
 		}
 
 		/** A class's title by its ID, or '' when it is not one of the teacher's. */
@@ -1433,13 +1452,12 @@
 		}
 
 		function render( focusId ) {
-			var pub = d.status === 'published';
 			var n = d.questions.length;
 			var html = '<div class="tbttm-rowline">'
-				+ '<a class="tbttm-btn tbttm-btn--ghost tbttm-backlink" href="' + esc( CFG.libraryUrl ) + '" data-act="back">← Back to tests</a>'
+				+ '<a class="tbttm-btn tbttm-btn--plain tbttm-backlink" href="' + esc( CFG.libraryUrl ) + '" data-act="back">← Back to tests</a>'
 				+ ( leaving ? '<span class="tbttm-confirm" role="alert"><span>Leave without saving?</span>'
 					+ '<button type="button" class="tbttm-btn tbttm-btn--small tbttm-btn--danger" data-act="leave-yes" id="tbttm-leave-yes">Leave</button>'
-					+ '<button type="button" class="tbttm-btn tbttm-btn--small tbttm-btn--ghost" data-act="leave-no">Stay</button></span>' : '' )
+					+ '<button type="button" class="tbttm-btn tbttm-btn--small tbttm-btn--plain" data-act="leave-no">Stay</button></span>' : '' )
 				+ '</div>';
 
 			html += '<div class="tbttm-stages">';
@@ -1503,14 +1521,7 @@
 				+ ( imp ? importerHtml() : '' )
 				+ '</section>';
 
-			// Save bar
-			html += '<div class="tbttm-savebar">'
-				+ ( msg ? '<p class="tbttm-note tbttm-note--' + ( msg.type === 'err' ? 'error' : 'ok' ) + '" role="' + ( msg.type === 'err' ? 'alert' : 'status' ) + '">' + esc( msg.text ) + '</p>' : '' )
-				+ '<span class="tbttm-spacer"></span>'
-				+ ( pub ? '' : '<button type="button" class="tbttm-btn" data-act="save"' + ( saving ? ' disabled' : '' ) + '>Save draft</button>' )
-				+ '<button type="button" class="tbttm-btn tbttm-btn--primary" data-act="publish"' + ( saving ? ' disabled' : '' ) + '>' + ( pub ? 'Save changes' : 'Publish test' ) + '</button>'
-				+ '</div>'
-				+ shareHtml()
+			html += approveHtml()
 				+ anotherHtml()
 				+ '</div>';
 
@@ -1573,6 +1584,10 @@
 				return;
 			}
 			render();
+			var note = document.getElementById( 'tbttm-save-error' );
+			if ( note ) {
+				note.scrollIntoView( { behavior: 'smooth', block: 'center' } );
+			}
 		}
 
 		function commit( status ) {
@@ -1613,7 +1628,7 @@
 
 			var wasPublished = d.status === 'published';
 			saving = true;
-			msg = null;
+			msg = { type: 'ok', text: 'Saving…' };
 			render();
 			api( d.id ? 'PUT' : 'POST', d.id ? 'tests/' + d.id : 'tests', payload( status ) ).then( function ( res ) {
 				saving = false;
@@ -1622,6 +1637,7 @@
 				d.status = res.status;
 				d.slug = res.slug;
 				d.url = res.url;
+				d.preview_url = res.preview_url || '';
 				d.image_id = res.image_id;
 				d.image_url = res.image_url;
 				d.pass_mark = res.pass_mark ? String( res.pass_mark ) : '';
@@ -1652,7 +1668,7 @@
 				dirty = false;
 				showBad = false;
 				msg = { type: 'ok', text: res.status === 'published'
-					? ( wasPublished ? 'Changes saved.' : 'Published. Share it with your students below.' )
+					? ( wasPublished ? 'Saved. Students see the changes straight away.' : 'Published. Share the link or the QR code with your students.' )
 					: 'Draft saved.' };
 				if ( firstSave && window.history && window.history.replaceState ) {
 					var url = new URL( window.location.href );
@@ -2086,6 +2102,11 @@
 					return;
 				case 'publish':
 					commit( 'published' );
+					return;
+				case 'unpublish':
+					if ( window.confirm( 'Move this test back to drafts? Students will no longer be able to open it.' ) ) {
+						commit( 'draft' );
+					}
 					return;
 			}
 		} );
