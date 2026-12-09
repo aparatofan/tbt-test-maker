@@ -63,6 +63,7 @@ class TBTTM_DB {
 				intro text NOT NULL,
 				image_id bigint(20) unsigned NOT NULL DEFAULT 0,
 				status varchar(20) NOT NULL DEFAULT 'draft',
+				kind varchar(10) NOT NULL DEFAULT 'choice',
 				feedback varchar(10) NOT NULL DEFAULT 'end',
 				bulls tinyint(1) NOT NULL DEFAULT 1,
 				pass_mark tinyint(3) unsigned NULL DEFAULT NULL,
@@ -127,9 +128,44 @@ class TBTTM_DB {
 	 * hooks do not fire on an update of an already active plugin.
 	 */
 	public static function maybe_upgrade() {
-		if ( get_option( 'tbttm_db_version' ) !== TBTTM_DB_VERSION ) {
+		$stored = get_option( 'tbttm_db_version' );
+		if ( $stored !== TBTTM_DB_VERSION ) {
 			self::activate();
+			// 1.1 added the test's kind. Tests saved before then are read
+			// once: only an upgrade runs this, never a fresh install.
+			if ( false !== $stored && version_compare( (string) $stored, '1.1', '<' ) ) {
+				self::backfill_kind();
+			}
 		}
+	}
+
+	/**
+	 * Set kind = 'gap' on every test that has questions and whose questions
+	 * are all gap questions. Every other test keeps the default, 'choice'.
+	 */
+	private static function backfill_kind() {
+		global $wpdb;
+		$tests     = self::tests_table();
+		$questions = self::questions_table();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names only, no values.
+		$wpdb->query(
+			"UPDATE {$tests} t
+			INNER JOIN (
+				SELECT test_id FROM {$questions} GROUP BY test_id
+				HAVING COUNT(*) > 0 AND SUM( type = 'gap' ) = COUNT(*)
+			) g ON g.test_id = t.id
+			SET t.kind = 'gap'"
+		);
+	}
+
+	/**
+	 * A test row's kind: 'gap', or 'choice' for an empty or unknown value.
+	 *
+	 * @param object $row Test row.
+	 * @return string
+	 */
+	public static function kind_of( $row ) {
+		return isset( $row->kind ) && 'gap' === $row->kind ? 'gap' : 'choice';
 	}
 
 	/** The current time, UTC, in MySQL format. */
@@ -368,6 +404,7 @@ class TBTTM_DB {
 			'intro'     => (string) $clean['intro'],
 			'image_id'  => (int) $clean['image_id'],
 			'status'    => self::STATUS_PUBLISHED === $status ? self::STATUS_PUBLISHED : self::STATUS_DRAFT,
+			'kind'      => isset( $clean['kind'] ) && 'gap' === $clean['kind'] ? 'gap' : 'choice',
 			'feedback'  => 'now' === $clean['feedback'] ? 'now' : 'end',
 			'bulls'     => $clean['bulls'] ? 1 : 0,
 			'pass_mark' => null === $clean['pass_mark'] ? null : (int) $clean['pass_mark'],
@@ -437,7 +474,7 @@ class TBTTM_DB {
 	/**
 	 * Copy a test and its questions as a new draft: "Title (copy)", a new
 	 * slug, no attempts. The questions are copied as stored. The copy keeps
-	 * the class, who can take it, and the certificate and email settings,
+	 * the kind, the class, who can take it, and the certificate and email settings,
 	 * but not the lesson.
 	 *
 	 * @param object $row      Test row to copy.
@@ -462,6 +499,7 @@ class TBTTM_DB {
 				'intro'      => (string) $row->intro,
 				'image_id'   => (int) $row->image_id,
 				'status'     => self::STATUS_DRAFT,
+				'kind'       => self::kind_of( $row ),
 				'feedback'   => (string) $row->feedback,
 				'bulls'      => (int) $row->bulls,
 				'pass_mark'  => null === $row->pass_mark ? null : (int) $row->pass_mark,

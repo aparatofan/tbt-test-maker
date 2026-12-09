@@ -339,6 +339,7 @@ class TBTTM_Rest {
 			'slug'        => (string) $row->slug,
 			'title'       => (string) $row->title,
 			'status'      => (string) $row->status,
+			'kind'        => TBTTM_DB::kind_of( $row ),
 			'questions'   => (int) $row->question_count,
 			'attempts'    => (int) $row->attempt_count,
 			'access'      => 'open' === $row->access ? 'open' : 'login',
@@ -456,6 +457,7 @@ class TBTTM_Rest {
 			'image_id'  => $image ? $image_id : 0,
 			'image_url' => $image ? (string) $image : '',
 			'status'    => (string) $row->status,
+			'kind'      => TBTTM_DB::kind_of( $row ),
 			'feedback'  => (string) $row->feedback,
 			'bulls'     => (bool) (int) $row->bulls,
 			'pass_mark' => null === $row->pass_mark ? null : (int) $row->pass_mark,
@@ -649,6 +651,12 @@ class TBTTM_Rest {
 		$clean  = self::clean( $params, $status );
 		if ( is_wp_error( $clean ) ) {
 			return $clean;
+		}
+		// The kind changes only while the stored test has no questions, or
+		// when every question in the save is clean as the new kind.
+		$locked = TBTTM_Validator::kind_change_error( TBTTM_DB::kind_of( $row ), count( TBTTM_DB::get_questions( (int) $row->id ) ), $clean );
+		if ( $locked ) {
+			return $locked;
 		}
 		$clean = self::attach( $clean, $params, $row );
 		if ( is_wp_error( $clean ) ) {

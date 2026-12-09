@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>TBT Test Maker · 0.9.0 test type and import prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Roboto+Slab:wght@400;600;700&family=Roboto+Mono:wght@700&display=swap">
+<style>
+/* Layout: Tool Hero, Admin Bar, then an object-card grid (library) or three stage cards (builder). Light only, like every TBT page. */
+:root{
+  --tbt-blue:#0856C9; --tbt-blue-dark:#063F94;
+  --tbt-canvas:#F6F8FC; --tbt-surface:#FFFFFF; --tbt-input:#F0F5FE; --tbt-selected-bg:#EDF4FF;
+  --tbt-border:#D8E3F0; --tbt-ink:#1F2937; --tbt-muted:#667085; --tbt-faint:#8299B8;
+  --tbt-success:#16803C; --tbt-success-bg:#ECFDF3; --tbt-error:#C62828; --tbt-error-bg:#FFF1F1;
+  --tbt-white:#FFFFFF; --tbt-hero-soft:rgba(255,255,255,.82);
+  --tbt-shadow:0 6px 20px rgba(24,56,96,.07); --tbt-shadow-raised:0 10px 28px rgba(8,86,201,.12);
+  --tbt-focus-ring:0 0 0 3px rgba(8,86,201,.18);
+  --ui:"Roboto",-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
+  --content:"Roboto Slab",Georgia,serif;
+  --identity:"Roboto Mono",ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{background:var(--tbt-canvas);color:var(--tbt-ink);font:400 16px/1.5 var(--ui);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 64px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:none;box-shadow:var(--tbt-focus-ring)}
+h2,h3,p{margin:0}
+
+.proto{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;font-size:14px;color:var(--tbt-muted);
+  border:1px dashed var(--tbt-border);border-radius:12px;padding:8px 16px;background:var(--tbt-surface)}
+.proto b{color:var(--tbt-ink);font-weight:600}
+.spacer{flex:1}
+.linkbtn{background:none;border:0;padding:4px;color:var(--tbt-blue);font-weight:600;font-size:14px;border-radius:6px}
+.linkbtn:hover{text-decoration:underline}
+
+.hero{background:linear-gradient(135deg,var(--tbt-blue),var(--tbt-blue-dark));color:var(--tbt-white);border-radius:22px;padding:32px 40px}
+.hero .eyebrow{font:700 12px/1.2 var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--tbt-hero-soft);margin:0 0 6px}
+.hero h1{font:700 34px/1.15 var(--identity);letter-spacing:.02em;text-transform:uppercase;margin:0}
+.hero .support{margin:8px 0 0;color:var(--tbt-hero-soft)}
+
+/* Admin Bar */
+.abar{display:flex;align-items:center;gap:10px;margin-top:24px}
+.abar .title{min-width:234px;font:700 28px/1.2 var(--content);color:var(--tbt-blue);letter-spacing:-.01em;margin:0}
+.abar .line{flex:1;height:1px;background:var(--tbt-border)}
+.abar .search{position:relative;width:300px;flex:none}
+.abar .search input{width:100%;height:44px;border:1px solid transparent;border-radius:12px;background:var(--tbt-input);padding:0 40px;font:400 16px var(--ui);color:var(--tbt-ink)}
+.abar .search input:focus{background:var(--tbt-surface);border-color:var(--tbt-blue);outline:none;box-shadow:var(--tbt-focus-ring)}
+.abar .search svg{position:absolute;left:14px;top:13px;color:var(--tbt-muted)}
+.abar .search .x{position:absolute;right:6px;top:6px;width:32px;height:32px;border:0;background:none;color:var(--tbt-muted);font-size:18px;border-radius:8px}
+.pillcta{flex:none;width:250px;height:53px;border-radius:999px;border:0;background:var(--tbt-blue);color:var(--tbt-white);font:600 16px var(--ui);text-transform:uppercase;letter-spacing:.08em}
+.pillcta:hover{background:var(--tbt-blue-dark)}
+.summary{font-size:14px;color:var(--tbt-muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* library */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:24px}
+.card{background:var(--tbt-surface);border:1px solid var(--tbt-border);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:16px;box-shadow:var(--tbt-shadow);transition:box-shadow .2s}
+.card:hover{box-shadow:var(--tbt-shadow-raised)}
+.card h3{font:700 18px/1.35 var(--content);text-wrap:balance}
+.card .meta{font-size:14px;color:var(--tbt-muted);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.status{border-radius:999px;padding:2px 10px;font:600 12px var(--ui)}
+.status.pub{background:var(--tbt-success-bg);color:var(--tbt-success)}
+.status.draft{background:var(--tbt-input);color:var(--tbt-muted)}
+.card .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.empty{color:var(--tbt-muted);padding:32px 0}
+
+/* buttons */
+.btn{height:44px;padding:0 20px;border-radius:12px;font-weight:600;border:1px solid var(--tbt-border);background:var(--tbt-surface);color:var(--tbt-blue-dark)}
+.btn:hover{background:var(--tbt-selected-bg)}
+.btn.sm{height:36px;padding:0 14px;font-size:14px;border-radius:10px}
+.btn.primary{background:var(--tbt-blue);border-color:var(--tbt-blue);color:var(--tbt-white)}
+.btn.primary:hover{background:var(--tbt-blue-dark)}
+.btn.ghost{border-color:transparent;background:none}
+.btn.ghost:hover{background:var(--tbt-selected-bg)}
+.btn.danger{color:var(--tbt-error);border-color:transparent;background:none}
+.btn.danger:hover{background:var(--tbt-error-bg)}
+.btn:disabled{opacity:.5;cursor:default}
+.icon{width:40px;height:40px;border-radius:10px;border:0;background:none;color:var(--tbt-muted);font-size:18px;padding:0}
+.icon:hover{background:var(--tbt-selected-bg);color:var(--tbt-blue)}
+.icon.del:hover{background:var(--tbt-error-bg);color:var(--tbt-error)}
+.icon:disabled{opacity:.3;cursor:default;background:none}
+
+/* builder */
+.back{align-self:flex-start}
+.stage{background:var(--tbt-surface);border:1px solid var(--tbt-border);border-radius:22px;box-shadow:var(--tbt-shadow);padding:40px;display:flex;flex-direction:column;gap:24px}
+.stage > h2{font:700 22px/1.3 var(--content)}
+.stage > .sub{color:var(--tbt-muted);margin-top:-16px}
+.stages{display:flex;flex-direction:column;gap:40px}
+.field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.field > label,.field > .lab{font-weight:600}
+.field .hint{font-size:14px;color:var(--tbt-muted)}
+input[type=text],input[type=number],textarea{border:1px solid transparent;border-radius:12px;background:var(--tbt-input);padding:10px 16px;font:400 16px/1.5 var(--ui);color:var(--tbt-ink);width:100%}
+input[type=text],input[type=number]{height:44px;padding-block:0}
+input:focus,textarea:focus{background:var(--tbt-surface);border-color:var(--tbt-blue);outline:none;box-shadow:var(--tbt-focus-ring)}
+.slab{font-family:var(--content) !important}
+textarea{resize:vertical;min-height:88px}
+
+.q{border:1px solid var(--tbt-border);border-radius:16px;background:var(--tbt-surface)}
+.q.open{border-color:var(--tbt-blue)}
+.q.bad{border-color:var(--tbt-error)}
+.qhead{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px}
+.qhead .n{flex:none;width:36px;height:36px;border-radius:10px;background:var(--tbt-selected-bg);color:var(--tbt-blue-dark);font-weight:600;display:grid;place-content:center;font-variant-numeric:tabular-nums}
+.qhead .sum{flex:1;min-width:0;border:0;background:none;text-align:left;padding:8px;border-radius:8px;font:400 16px/1.4 var(--content);color:var(--tbt-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qhead .sum.blank{color:var(--tbt-faint)}
+.qhead .ok{flex:none;font-size:13px;color:var(--tbt-faint)}
+.qhead .ok.miss{color:var(--tbt-error);font-weight:600}
+.qbody{padding:8px 24px 24px;display:flex;flex-direction:column;gap:24px;border-top:1px solid var(--tbt-border);padding-top:24px}
+.ans{display:flex;flex-direction:column;gap:8px}
+.arow{display:flex;align-items:center;gap:8px}
+.arow .let{flex:none;width:20px;color:var(--tbt-muted);font-family:var(--content)}
+.arow input[type=radio]{appearance:none;flex:none;width:22px;height:22px;border:2px solid var(--tbt-muted);border-radius:50%;margin:0;display:grid;place-content:center;cursor:pointer}
+.arow input[type=radio]:checked{border-color:var(--tbt-success);background:var(--tbt-success)}
+.arow input[type=radio]:checked::before{content:"✓";color:var(--tbt-white);font-size:13px;font-weight:700;line-height:1}
+.arow input[type=radio]:focus-visible{box-shadow:var(--tbt-focus-ring);outline:none}
+.arow.right input[type=text]{background:var(--tbt-success-bg)}
+.rowline{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+
+.seg{display:inline-flex;border:1px solid var(--tbt-border);border-radius:12px;overflow:hidden;align-self:flex-start}
+.seg label{padding:10px 16px;cursor:pointer;font-weight:500;color:var(--tbt-muted)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--tbt-selected-bg);color:var(--tbt-blue-dark);font-weight:600}
+.seg label:has(input:focus-visible){box-shadow:inset var(--tbt-focus-ring)}
+.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:32px}
+.pct{display:flex;align-items:center;gap:8px}
+.pct input{width:110px}
+.switch{display:flex;align-items:center;gap:12px;cursor:pointer}
+.switch input{appearance:none;width:44px;height:26px;border-radius:999px;background:var(--tbt-border);position:relative;margin:0;flex:none;transition:background .15s;cursor:pointer}
+.switch input::before{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--tbt-white);transition:transform .15s}
+.switch input:checked{background:var(--tbt-blue)}
+.switch input:checked::before{transform:translateX(18px)}
+.switch input:focus-visible{box-shadow:var(--tbt-focus-ring);outline:none}
+
+select{height:44px;border:1px solid transparent;border-radius:12px;background:var(--tbt-input);padding:0 12px;font:400 16px var(--ui);color:var(--tbt-ink);width:100%}
+select:focus{background:var(--tbt-surface);border-color:var(--tbt-blue);outline:none;box-shadow:var(--tbt-focus-ring)}
+.imp{border:1px solid var(--tbt-border);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:24px;background:var(--tbt-canvas)}
+.imp h3{font:700 18px/1.3 var(--content)}
+.tblwrap{overflow-x:auto;border:1px solid var(--tbt-border);border-radius:12px;background:var(--tbt-surface)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--tbt-border);vertical-align:top;white-space:pre-line}
+th{font-weight:600;color:var(--tbt-muted);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.qc{font-family:var(--content);min-width:220px}
+tr.badrow td{background:var(--tbt-error-bg)}
+td .prob{color:var(--tbt-error);font-weight:600}
+td .fine{color:var(--tbt-success);font-weight:600}
+.imp textarea{font-family:ui-monospace,Consolas,monospace;font-size:14px;min-height:120px;background:var(--tbt-surface);border-color:var(--tbt-border)}
+.feat{display:block;max-width:420px;width:100%;border-radius:12px;border:1px solid var(--tbt-border)}
+/* results */
+.rhead{display:flex;flex-direction:column;gap:8px}
+.rhead h2{font:700 28px/1.25 var(--content);color:var(--tbt-blue);letter-spacing:-.01em;text-wrap:balance}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px}
+.stat{background:var(--tbt-surface);border:1px solid var(--tbt-border);border-radius:16px;padding:16px 24px}
+.stat .v{font:700 28px/1.2 var(--content);font-variant-numeric:tabular-nums}
+.stat .k{font-size:14px;color:var(--tbt-muted)}
+.rtools{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px}
+.rtools .search{position:relative;width:300px;max-width:100%}
+.rtools .search input{padding-left:16px}
+.check{display:flex;align-items:center;gap:8px;cursor:pointer}
+.check input{width:18px;height:18px;accent-color:var(--tbt-blue);margin:0}
+.rt td,.rt th{white-space:nowrap;vertical-align:middle}
+.rt td.name{font-weight:600;white-space:normal}
+.rt .guest{font-weight:400;color:var(--tbt-faint);font-size:13px;margin-left:6px}
+.rt tr.att{cursor:pointer}
+.rt tr.att:hover td{background:var(--tbt-selected-bg)}
+.rt tr.att.sel td{background:var(--tbt-selected-bg)}
+.rt td.num{font-variant-numeric:tabular-nums}
+.meter{display:inline-block;width:72px;height:6px;border-radius:999px;background:var(--tbt-input);vertical-align:middle;margin-left:10px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--tbt-blue);border-radius:999px}
+.rt td.detail{white-space:normal;background:var(--tbt-canvas);padding:16px 24px}
+.alist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.alist li{display:grid;grid-template-columns:24px 1fr;gap:2px 8px;font-size:14px}
+.alist .m{font-weight:700}
+.alist .okm{color:var(--tbt-success)}.alist .badm{color:var(--tbt-error)}
+.alist .qq{font-family:var(--content);font-size:15px}
+.alist .aa{grid-column:2;color:var(--tbt-muted)}
+.alist .aa b{font-weight:600}
+.alist .aa .y{color:var(--tbt-error)}.alist .aa .r{color:var(--tbt-success)}
+.hard{display:flex;flex-direction:column;gap:12px;list-style:none;margin:0;padding:0}
+.hard li{display:grid;grid-template-columns:64px 1fr;gap:16px;align-items:baseline}
+.hard .p{font:700 18px var(--content);color:var(--tbt-error);font-variant-numeric:tabular-nums}
+.hard .t{font-family:var(--content);min-width:0}
+.hard .t span{display:block;font:400 14px var(--ui);color:var(--tbt-muted)}
+.savebar{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.note{border-radius:12px;padding:12px 16px;font-size:15px}
+.note.err{background:var(--tbt-error-bg);color:var(--tbt-error);border:1px solid var(--tbt-error)}
+.note.ok{background:var(--tbt-success-bg);color:var(--tbt-success);border:1px solid var(--tbt-success)}
+.confirm{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--tbt-error)}
+
+@media (max-width:1100px){
+  .abar{flex-wrap:wrap}.abar .line{display:none}
+  .abar .title{flex:1;min-width:0}
+  .abar .search{order:3;width:100%}
+}
+@media (max-width:640px){
+  .hero{padding:24px}.hero h1{font-size:24px}
+  .stage{padding:24px}.qbody{padding:16px}
+  .pillcta{width:100%}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+
+/* gap-fill */
+.prev{border:1px dashed var(--tbt-border);border-radius:12px;padding:16px;background:var(--tbt-canvas);font:400 17px/2.1 var(--content)}
+.prev p{margin:0}
+.gchip{display:inline-block;line-height:1.5;border:1px solid var(--tbt-border);border-bottom:2px solid var(--tbt-blue);border-radius:8px;background:var(--tbt-surface);padding:0 10px;font-weight:600;color:var(--tbt-blue-dark)}
+.gchip i{font-style:normal;font-weight:400;color:var(--tbt-faint)}
+.proto{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;font-size:14px;color:var(--tbt-muted);border:1px dashed var(--tbt-border);border-radius:12px;padding:8px 16px;background:var(--tbt-surface)}
+.proto b{color:var(--tbt-ink);font-weight:600}
+/* 0.9.0: test type chooser and importer by type */
+.kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.kind{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:12px;background:var(--tbt-surface);border:1px solid var(--tbt-border);border-radius:16px;padding:24px;box-shadow:var(--tbt-shadow);transition:box-shadow .2s,border-color .2s}
+.kind:hover{border-color:var(--tbt-blue);box-shadow:var(--tbt-shadow-raised)}
+.kind:focus-visible{box-shadow:var(--tbt-focus-ring);border-color:var(--tbt-blue)}
+.kind h3{font:700 20px/1.3 var(--content);color:var(--tbt-blue)}
+.kind p{color:var(--tbt-muted)}
+.kind .ex{border:1px dashed var(--tbt-border);border-radius:12px;background:var(--tbt-canvas);padding:12px 16px;font:400 16px/2 var(--content);margin-top:auto}
+.kind .ex ol{margin:0;padding:0;list-style:none;font-size:15px;line-height:1.7}
+.kind .ex .r{color:var(--tbt-success);font-weight:600}
+.kind .go{align-self:flex-start;font:600 14px var(--ui);letter-spacing:.06em;text-transform:uppercase;color:var(--tbt-blue)}
+.seg label:has(input:disabled){cursor:default}
+.seg:has(input:disabled) label:not(:has(input:checked)){opacity:.45}
+.layouts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.layout{display:flex;flex-direction:column;gap:8px;min-width:0}
+.layout h4{margin:0;font:600 16px var(--ui)}
+.collapsed{color:var(--tbt-muted);font-size:15px}
+@media (max-width:900px){.kinds,.layouts{grid-template-columns:1fr}}
+</style>
+<body>
+<div class="wrap">
+  <div class="proto">
+    <b>Prototype · Test Maker 0.9.0</b>
+    <span>Screen:</span>
+    <button class="linkbtn" data-go="new">1 · New test</button>
+    <button class="linkbtn" data-go="gap">2 · Fill in the gaps, importer open</button>
+    <button class="linkbtn" data-go="choice">3 · Multiple choice, importer open</button>
+  </div>
+  <header class="hero">
+    <p class="eyebrow">TBT Teacher Tools</p>
+    <h1>Test Maker</h1>
+    <p class="support">Build a test, share the link, see the results.</p>
+  </header>
+  <div id="app"></div>
+</div>
+
+<script>
+"use strict";
+const SAMPLE = `question,answer
+"The number of online orders is on ___ increase.",the
+"You need to return home by midnight at ___ latest.",the
+"I know this song by ___ heart.",-
+"The manager will be ready to see you in ___ while.",a
+"Sarah is travelling to Berlin on ___ business next week.",-
+"Let's eat outside for ___ change.",a
+"Although he speaks English very well, he still speaks with ___ accent.",an
+"My sister and I have a lot in ___ common.",-
+"I'm not in ___ mood to go out tonight.",the
+"Tom has decided to go on ___ diet.",a`;
+
+const TPL = {
+  choice: [["question","answer_a","answer_b","answer_c","answer_d","correct"],
+    ["Tom: This weather is just horrible today.\nJenny: You can say that again!\n\nCo Jenny ma na myśli?","Masz całkowitą rację.","Nie jestem pewien.","Powtórz to głośniej.","","a"],
+    ["Które zdanie jest poprawne?","I am agree with you.","I agree to you.","I agree with you.","I agree you.","c"]],
+  brackets: [["question"],
+    ["I couldn't agree [more]."],
+    ["I [don't|do not] mind at all."],
+    ["I know this song by [-|x|0] heart."],
+    ["It took me ages to [figure] it [out]."]],
+  blanks: [["question","answer","answer_2"],
+    ["Tom has decided to go on ___ diet.","a",""],
+    ["I know this song by ___ heart.","-",""],
+    ["It took me ages to ___ it ___.","figure","out"]]
+};
+
+let screen = "new", kind = null, title = "", qs = [], imp = null, copied = "";
+
+/* ---------- reader (the spec's parse.js rules, cut down) ---------- */
+function split(text){
+  text = String(text||"").replace(/^﻿/,"").replace(/\r\n?/g,"\n");
+  const head = text.split("\n")[0], n = ch => head.split(ch).length-1;
+  const d = n("\t") ? "\t" : (n(";") > n(",") ? ";" : ",");
+  const out=[]; let row=[], cell="", q=false;
+  for(let i=0;i<text.length;i++){ const c=text[i];
+    if(q){ if(c==='"'){ if(text[i+1]==='"'){cell+='"';i++;} else q=false; } else cell+=c; }
+    else if(c==='"'&&cell===""){q=true}
+    else if(c===d){row.push(cell);cell=""}
+    else if(c==="\n"){row.push(cell);out.push(row);row=[];cell=""}
+    else cell+=c; }
+  if(cell!==""||row.length){row.push(cell);out.push(row)}
+  return out.filter(r=>r.some(c=>c.trim()!==""));
+}
+const GAP=/\[([^\[\]]*)\]/g, BLANK=/_{2,}/g;
+const gapsOf = t => [...String(t).matchAll(GAP)].map(m=>m[1].split("|").map(s=>s.trim()).filter(Boolean));
+function gapProblem(t){
+  if(!t.trim()) return "No text";
+  const g = gapsOf(t);
+  if(!g.length) return "No gap yet";
+  if(g.some(a=>!a.length)) return "A gap is empty";
+  if(/[\[\]]/.test(t.replace(GAP,""))) return "A bracket is not closed";
+  return g.length>60 ? "Too many gaps" : "";
+}
+const NOWORD = /^[-–—]$/;
+function answerToGap(a){ a=a.trim(); return NOWORD.test(a) ? "-|x|0" : a.split("|").map(s=>s.trim()).filter(Boolean).join("|"); }
+function readGapRows(text){
+  let rows = split(text), off = 1;
+  if(rows.length && rows[0][0].trim().toLowerCase()==="question"){rows=rows.slice(1);off=2;}
+  return rows.map((r,i)=>{
+    const cells=r.map(c=>c.trim()), q=cells[0]||"", rest=cells.slice(1);
+    while(rest.length && rest[rest.length-1]==="") rest.pop();
+    const blanks=(q.match(BLANK)||[]).length, hasBr=gapsOf(q).length>0;
+    const row={row:i+off};
+    if(blanks && hasBr) return {...row,text:q,gaps:[],problem:"Use brackets or blanks, not both"};
+    if(blanks){
+      if(rest.length!==blanks || rest.some(a=>a==="")) return {...row,text:q,gaps:[],problem:`${blanks} ${blanks>1?"blanks":"blank"}, ${rest.filter(Boolean).length} ${rest.filter(Boolean).length===1?"answer":"answers"}`};
+      if(rest.some(a=>/[\[\]]/.test(a))) return {...row,text:q,gaps:[],problem:"An answer has a bracket"};
+      let k=0; const body=q.replace(BLANK,()=>"["+answerToGap(rest[k++])+"]");
+      return {...row,text:body,gaps:gapsOf(body),problem:gapProblem(body)};
+    }
+    if(rest.length) return {...row,text:q,gaps:gapsOf(q),problem:hasBr?"Only the question column, please":"No gap yet"};
+    return {...row,text:q,gaps:gapsOf(q),problem:gapProblem(q)};
+  });
+}
+function readChoiceRows(text){
+  let rows = split(text), off = 1;
+  if(rows.length && rows[0][0].trim().toLowerCase()==="question"){rows=rows.slice(1);off=2;}
+  return rows.map((r,i)=>{
+    const cells=r.map(c=>c.trim()), q=cells[0]||"";
+    if(gapsOf(q).length && cells.slice(1).every(c=>c==="")) return {row:i+off,text:q,opts:[],key:null,problem:"A fill-in-the-gaps row. This test is multiple choice."};
+    const c=(cells.length>1?cells[cells.length-1]:"").toLowerCase();
+    const opts=cells.slice(1,-1).filter(Boolean);
+    let key = /^[a-f]$/.test(c) ? "abcdef".indexOf(c) : /^[1-6]$/.test(c) ? +c-1 : null;
+    let problem = !q ? "No question text" : opts.length<2 ? "Needs at least two answers" : key===null ? "Correct answer missing" : key>=opts.length ? "Correct letter has no answer" : "";
+    return {row:i+off,text:q,opts,key,problem};
+  });
+}
+
+/* ---------- helpers ---------- */
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const plural = (n,a,b) => n+" "+(n===1?a:b);
+const keyHtml = t => esc(t).replace(/\[([^\[\]]*)\]/g,(m,i)=>{ const a=i.split("|").map(s=>s.trim()).filter(Boolean);
+  return '<span class="gchip">'+(a.length? a.map(esc).join(' <i>or</i> ') : '&nbsp;?&nbsp;')+'</span>'; });
+const tableHtml = t => '<div class="tblwrap"><table><thead><tr>'+t[0].map(c=>"<th>"+c+"</th>").join("")+'</tr></thead><tbody>'
+  + t.slice(1).map(r=>"<tr>"+r.map((c,i)=>'<td'+(i===0?' class="qc"':'')+'>'+esc(c)+'</td>').join("")+"</tr>").join("")+'</tbody></table></div>';
+const sumOf = q => q.type==="gap" ? q.text.replace(GAP,"_____") : q.text;
+
+/* ---------- screens ---------- */
+function chooserHtml(){
+  return `<a class="btn ghost back" href="#" data-act="lib">← All tests</a>
+  <div class="stages"><section class="stage">
+    <h2>What kind of test?</h2>
+    <p class="sub">Every question in the test will be this kind. You can still change it while the test has no questions.</p>
+    <div class="kinds">
+      <button class="kind" data-kind="choice">
+        <h3>Multiple choice</h3>
+        <p>Students pick the right answer from two to six.</p>
+        <div class="ex">I ___ with you.<ol><li>a) am agree</li><li class="r">b) agree ✓</li><li>c) agree to</li></ol></div>
+        <span class="go">Start →</span>
+      </button>
+      <button class="kind" data-kind="gap">
+        <h3>Fill in the gaps</h3>
+        <p>Students type the missing words into a sentence, a dialogue or a paragraph.</p>
+        <div class="ex">I couldn't agree <span class="gchip">more</span>. It took me ages to <span class="gchip">figure</span> it <span class="gchip">out</span>.</div>
+        <span class="go">Start →</span>
+      </button>
+    </div>
+  </section></div>`;
+}
+
+function importerHtml(){
+  const rows = imp.rows, good = rows ? rows.filter(r=>!r.problem) : [], bad = rows ? rows.length-good.length : 0;
+  let h = '<div class="imp"><h3>Import questions</h3>';
+  if(kind==="gap"){
+    h += `<div class="field"><span class="lab">1. Use one of these layouts</span>
+      <div class="layouts">
+        <div class="layout"><h4>Answers in brackets</h4>
+          <span class="hint">One sentence per row, question column only. Put each answer in square brackets. Two accepted answers: [don't|do not]. A whole paragraph can go in one cell (Alt+Enter for a new line).</span>
+          ${tableHtml(TPL.brackets)}
+          <div class="rowline"><button class="btn sm" data-copy="brackets">${copied==="brackets"?"Template copied":"Copy template"}</button></div></div>
+        <div class="layout"><h4>Blanks and answers</h4>
+          <span class="hint">Put ___ where the gap is and the answer in the next column. Two gaps, two answer columns. Write - when no word is needed: students can type -, x or 0.</span>
+          ${tableHtml(TPL.blanks)}
+          <div class="rowline"><button class="btn sm" data-copy="blanks">${copied==="blanks"?"Template copied":"Copy template"}</button></div></div>
+      </div>
+      <span class="hint">Copy a template, then paste it into an empty Excel sheet.</span></div>`;
+  } else {
+    h += `<div class="field"><span class="lab">1. Use this layout</span>
+      <span class="hint">One question per row. Up to six answers (answer_a to answer_f). In “correct”, put the letter of the right answer. For a dialogue, put each line on a new line inside the question cell (Alt+Enter in Excel).</span>
+      ${tableHtml(TPL.choice)}
+      <div class="rowline"><button class="btn sm" data-copy="choice">${copied==="choice"?"Template copied":"Copy template"}</button><span class="hint">Then paste it into an empty Excel sheet.</span></div></div>`;
+  }
+  h += `<div class="field"><label for="imp-text">2. Paste your rows here</label>
+    <textarea id="imp-text" placeholder="Select the rows in Excel, copy, and paste them here.">${esc(imp.text)}</textarea>
+    <div class="rowline"><button class="btn sm">Choose a CSV file</button><span class="hint">Commas, semicolons and tabs all work.</span></div></div>`;
+  if(rows){
+    h += '<div class="field"><span class="lab">3. Check the result</span>';
+    if(rows.length){
+      h += `<span class="hint">${plural(good.length,"question","questions")} ready${bad?", "+plural(bad,"row","rows")+" with a problem. Rows with a problem are left out.":"."}</span><div class="tblwrap"><table><thead><tr>`;
+      h += kind==="gap" ? "<th>Row</th><th>Question</th><th>Gaps</th><th>Check</th>" : "<th>Row</th><th>Question</th><th>Answers</th><th>Correct</th><th>Check</th>";
+      h += "</tr></thead><tbody>" + rows.map(r=>{
+        const chk = r.problem ? `<span class="prob">${esc(r.problem)}</span>` : '<span class="fine">✓</span>';
+        return kind==="gap"
+          ? `<tr${r.problem?' class="badrow"':''}><td>${r.row}</td><td class="qc" style="line-height:2">${r.problem?esc(r.text):keyHtml(r.text)}</td><td>${r.problem?"":plural(r.gaps.length,"gap","gaps")}</td><td>${chk}</td></tr>`
+          : `<tr${r.problem?' class="badrow"':''}><td>${r.row}</td><td class="qc">${esc(r.text)}</td><td>${r.opts.map((o,k)=>"abcdef"[k]+") "+esc(o)).join("\n")}</td><td>${r.key===null?"":"abcdef"[r.key]}</td><td>${chk}</td></tr>`;
+      }).join("") + "</tbody></table></div>";
+    } else {
+      h += `<p class="note err">No rows found. ${kind==="gap" ? "Paste at least one sentence with an answer in square brackets, or with ___ and an answer." : "Paste at least one row with a question, two answers and the correct letter."}</p>`;
+    }
+    h += "</div>";
+  }
+  h += '<div class="rowline">' + (rows && good.length
+    ? `<button class="btn primary" data-act="imp-add">Add ${plural(good.length,"question","questions")}</button><button class="btn" data-act="imp-check">Check again</button>`
+    : '<button class="btn primary" data-act="imp-check">Check rows</button>')
+    + '<button class="btn ghost" data-act="imp-close">Cancel</button></div></div>';
+  return h;
+}
+
+function builderHtml(){
+  const locked = qs.length>0;
+  const points = qs.reduce((s,q)=>s+(q.type==="gap"?q.gaps.length:1),0);
+  return `<a class="btn ghost back" href="#" data-act="lib">← All tests</a>
+  <div class="stages">
+    <section class="stage">
+      <h2>1 · About the test</h2>
+      <p class="sub">Name the test and tell students what it practises. The picture is optional.</p>
+      <div class="field"><span class="lab" id="kind-l">Type of test</span>
+        <div class="seg" role="radiogroup" aria-labelledby="kind-l">
+          <label><input type="radio" name="kind" value="choice" ${kind==="choice"?"checked":""} ${locked?"disabled":""}>Multiple choice</label>
+          <label><input type="radio" name="kind" value="gap" ${kind==="gap"?"checked":""} ${locked?"disabled":""}>Fill in the gaps</label>
+        </div>
+        <span class="hint">${locked ? "To change the type, delete the questions first." : "Every question in the test is this kind."}</span></div>
+      <div class="field"><label for="t">Title</label><input class="slab" id="t" type="text" value="${esc(title)}" placeholder="e.g. Expressing Opinions in English"></div>
+      <div class="field"><label for="in">Introduction</label><textarea class="slab" id="in" placeholder="${kind==="gap" ? "e.g. Write a, an or the. If no word is needed, write –." : "One or two sentences the student reads before starting."}"></textarea></div>
+      <div class="field"><span class="lab">Feature image</span><div class="rowline"><button class="btn sm">Choose image</button></div></div>
+    </section>
+    <section class="stage"><h2>2 · Settings</h2><p class="collapsed">Unchanged in 0.9.0 (class, who can take it, feedback, pass mark, bulls, certificate, email).</p></section>
+    <section class="stage">
+      <h2>3 · Questions</h2>
+      <p class="sub">${qs.length ? plural(qs.length,"question","questions")+", "+plural(points,"point","points")+". Click a question to open it." : "No questions yet. Add one, or import rows from Excel."}</p>
+      ${qs.map((q,i)=>`<div class="q"><div class="qhead"><span class="n">${i+1}</span><button class="sum">${esc(sumOf(q))}</button><span class="ok">${q.type==="gap"?plural(q.gaps.length,"gap","gaps"):"a–"+"abcdef"[q.opts.length-1]}</span><button class="icon del" data-del="${i}" aria-label="Delete question ${i+1}">🗑</button></div></div>`).join("")}
+      <div class="rowline"><button class="btn" data-act="addq">Add question</button>${imp?"":'<button class="btn" data-act="imp-open">Import questions</button>'}</div>
+      ${imp ? importerHtml() : ""}
+    </section>
+  </div>`;
+}
+
+function render(){
+  document.getElementById("app").innerHTML = screen==="new" ? chooserHtml() : builderHtml();
+}
+
+document.addEventListener("click", e=>{
+  const t = e.target.closest("button,a"); if(!t) return;
+  if(t.dataset.go){ const g=t.dataset.go; qs=[]; copied="";
+    if(g==="new"){screen="new";kind=null;imp=null;}
+    else {screen="builder";kind=g;imp={text:g==="gap"?SAMPLE:"",rows:null};}
+    return render(); }
+  if(t.dataset.kind){ kind=t.dataset.kind; screen="builder"; imp=null; return render(); }
+  if(t.dataset.copy){ e.preventDefault(); copied=t.dataset.copy;
+    const tsv=TPL[copied].map(r=>r.map(c=>/[\t\n"]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c).join("\t")).join("\n");
+    navigator.clipboard && navigator.clipboard.writeText(tsv).catch(()=>{}); return render(); }
+  if(t.dataset.del!==undefined){ qs.splice(+t.dataset.del,1); return render(); }
+  const a=t.dataset.act; if(!a) return; e.preventDefault();
+  const ta=document.getElementById("imp-text"); if(ta&&imp) imp.text=ta.value;
+  if(a==="lib"){screen="new";kind=null;qs=[];imp=null;}
+  if(a==="imp-open") imp={text:"",rows:null};
+  if(a==="imp-close") imp=null;
+  if(a==="imp-check") imp.rows = kind==="gap" ? readGapRows(imp.text) : readChoiceRows(imp.text);
+  if(a==="imp-add"){ imp.rows.filter(r=>!r.problem).forEach(r=>qs.push(kind==="gap"?{type:"gap",text:r.text,gaps:r.gaps}:{type:"choice",text:r.text,opts:r.opts,key:r.key})); imp=null; }
+  if(a==="addq") qs.push(kind==="gap"?{type:"gap",text:"New sentence with a [gap].",gaps:[["gap"]]}:{type:"choice",text:"New question",opts:["",""],key:null});
+  render();
+});
+document.addEventListener("change", e=>{ if(e.target.name==="kind"){ kind=e.target.value; render(); } });
+document.addEventListener("input", e=>{ if(e.target.id==="t") title=e.target.value; });
+render();
+</script>
+</body>
+</html>

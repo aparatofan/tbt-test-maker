@@ -362,8 +362,9 @@ class TBTTM_Teacher {
 					</span>
 					<span>
 						<?php
-						/* translators: %d: number of questions. */
-						echo esc_html( sprintf( _n( '%d question', '%d questions', $t['questions'], 'tbt-test-maker' ), $t['questions'] ) );
+						$kind = 'gap' === $t['kind'] ? __( 'Fill in the gaps', 'tbt-test-maker' ) : __( 'Multiple choice', 'tbt-test-maker' );
+						/* translators: 1: the kind of test, 2: number of questions. */
+						echo esc_html( sprintf( _n( '%1$s · %2$d question', '%1$s · %2$d questions', $t['questions'], 'tbt-test-maker' ), $kind, $t['questions'] ) );
 						?>
 					</span>
 					<?php if ( TBTTM_Classes::available() ) : ?>

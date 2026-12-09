@@ -131,8 +131,8 @@ class TBTTM_Gaps {
 
 	/**
 	 * The form two answers are compared in: lower case, every kind of
-	 * apostrophe turned into ', runs of white space turned into one space,
-	 * trimmed.
+	 * apostrophe turned into ', an en or em dash turned into -, runs of white
+	 * space turned into one space, trimmed.
 	 *
 	 * @param string $text Answer.
 	 * @return string
@@ -140,6 +140,7 @@ class TBTTM_Gaps {
 	public static function normalise( $text ) {
 		$text = mb_strtolower( (string) $text, 'UTF-8' );
 		$text = str_replace( array( '’', '‘', '`', '´' ), "'", $text );
+		$text = str_replace( array( '–', '—' ), '-', $text );
 		return trim( (string) preg_replace( '/[\s\x{00A0}]+/u', ' ', $text ) );
 	}
 
