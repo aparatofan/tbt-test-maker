@@ -676,6 +676,19 @@ body {
 	box-shadow: inset 0 0 0 2px var(--tbttm-white);
 }
 
+/* Type of test, once the test has questions: the choice stays visible. */
+.tbttm .tbttm-seg label:has(input:disabled) {
+	cursor: default;
+}
+
+.tbttm .tbttm-seg label:has(input:disabled):hover {
+	background: var(--tbt-surface);
+}
+
+.tbttm .tbttm-seg:has(input:disabled) label:not(:has(input:checked)) {
+	opacity: .45;
+}
+
 .tbttm .tbttm-pct {
 	display: flex;
 	gap: 8px;
@@ -975,7 +988,120 @@ body {
 	background: var(--tbt-success-bg);
 }
 
+/* ---------- What kind of test? ---------- */
+
+.tbttm .tbttm-kinds {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 24px;
+}
+
+.tbttm .tbttm-kind {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin: 0;
+	padding: 24px;
+	border: 1px solid var(--tbt-border);
+	border-radius: var(--tbt-radius-card);
+	background: var(--tbt-surface);
+	box-shadow: var(--tbt-shadow);
+	color: var(--tbt-ink);
+	font-family: var(--tbt-font-ui);
+	font-size: 16px;
+	line-height: 1.5;
+	text-align: left;
+	text-transform: none;
+	letter-spacing: normal;
+	cursor: pointer;
+	transition: box-shadow .2s, border-color .2s;
+}
+
+.tbttm .tbttm-kind:hover {
+	border-color: var(--tbt-blue);
+	box-shadow: var(--tbt-shadow-raised);
+}
+
+.tbttm .tbttm-kind:focus-visible {
+	border-color: var(--tbt-blue);
+	outline: none;
+	box-shadow: var(--tbt-focus-ring);
+}
+
+.tbttm .tbttm-kind__title {
+	color: var(--tbt-blue);
+	font-family: var(--tbt-font-content);
+	font-size: 20px;
+	font-weight: 700;
+	line-height: 1.3;
+}
+
+.tbttm .tbttm-kind__line {
+	color: var(--tbt-muted);
+}
+
+.tbttm .tbttm-kind__ex {
+	display: block;
+	margin-top: auto;
+	padding: 12px 16px;
+	border: 1px dashed var(--tbt-border);
+	border-radius: var(--tbt-radius-control);
+	background: var(--tbt-canvas);
+	font-family: var(--tbt-font-content);
+	line-height: 2;
+}
+
+.tbttm .tbttm-kind__opt {
+	display: block;
+	font-size: 15px;
+	line-height: 1.7;
+}
+
+.tbttm .tbttm-kind__opt.is-right {
+	color: var(--tbt-success);
+	font-weight: 600;
+}
+
+.tbttm .tbttm-kind__go {
+	color: var(--tbt-blue);
+	font-size: 14px;
+	font-weight: 600;
+	letter-spacing: .06em;
+	text-transform: uppercase;
+}
+
 /* ---------- Import ---------- */
+
+/* A fill in the gaps test offers two layouts side by side. */
+.tbttm .tbttm-layouts {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 24px;
+}
+
+.tbttm .tbttm-layout {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	min-width: 0;
+}
+
+.tbttm .tbttm-layout__title {
+	margin: 0;
+	color: var(--tbt-ink);
+	font-family: var(--tbt-font-ui);
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.4;
+	text-transform: none;
+}
+
+@media (max-width: 900px) {
+	.tbttm .tbttm-kinds,
+	.tbttm .tbttm-layouts {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
 
 .tbttm .tbttm-imp {
 	display: flex;
@@ -1561,6 +1687,7 @@ body {
 	}
 
 	.tbttm .tbttm-test-row,
+	.tbttm .tbttm-kind,
 	.tbttm .tbttm-rowbtn,
 	.tbttm .tbttm-switch input,
 	.tbttm .tbttm-switch input::before,

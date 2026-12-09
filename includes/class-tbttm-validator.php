@@ -10,6 +10,7 @@
  *              question numbers.
  *
  * A clean test:
+ *   kind              'choice' or 'gap': the kind of every question
  *   title, intro      strings, trimmed and cut to their limits
  *   image_id          int, 0 for none
  *   feedback          'end' or 'now'
@@ -22,6 +23,9 @@
  *   email_result      bool: true only for a real true
  *   questions         list of { id (0 = new), type 'choice', body, options[], correct (int|null) }
  *                     or      { id (0 = new), type 'gap', body, gaps[][] }
+ *
+ * Every question is sanitised as the test's kind. A question's own `type`
+ * from the client is ignored.
  *
  * A gap question's body holds its gaps in square brackets; `gaps` is read
  * from it by TBTTM_Gaps on every save.
@@ -52,6 +56,7 @@ class TBTTM_Validator {
 	 * @return array
 	 */
 	public function sanitise( array $raw ) {
+		$kind  = self::kind( $raw['kind'] ?? null );
 		$title = self::text( $raw['title'] ?? '' );
 		$intro = self::multiline( $raw['intro'] ?? '' );
 
@@ -66,11 +71,12 @@ class TBTTM_Validator {
 		$raw_qs    = isset( $raw['questions'] ) && is_array( $raw['questions'] ) ? array_values( $raw['questions'] ) : array();
 		foreach ( array_slice( $raw_qs, 0, self::QUESTIONS_MAX ) as $q ) {
 			if ( is_array( $q ) ) {
-				$questions[] = $this->sanitise_question( $q );
+				$questions[] = $this->sanitise_question( $q, $kind );
 			}
 		}
 
 		return array(
+			'kind'      => $kind,
 			'title'     => self::cut( $title, self::TITLE_MAX ),
 			'intro'     => self::cut( $intro, self::INTRO_MAX ),
 			'image_id'  => isset( $raw['image_id'] ) && is_numeric( $raw['image_id'] ) ? max( 0, (int) $raw['image_id'] ) : 0,
@@ -200,6 +206,43 @@ class TBTTM_Validator {
 	}
 
 	/**
+	 * A test's kind: 'gap', or 'choice' for anything else (empty, unknown or
+	 * missing).
+	 *
+	 * @param mixed $value Raw or stored value.
+	 * @return string
+	 */
+	public static function kind( $value ) {
+		return 'gap' === $value ? 'gap' : 'choice';
+	}
+
+	/**
+	 * Whether a save may set this kind on the stored test. The kind may
+	 * change only while the stored test has no questions, or when every
+	 * question in the save has no problem as the new kind.
+	 *
+	 * @param string $stored_kind  The stored test's kind.
+	 * @param int    $stored_count How many questions the stored test has.
+	 * @param array  $clean        The clean save, from sanitise().
+	 * @return WP_Error|null Null when the save may go ahead.
+	 */
+	public static function kind_change_error( $stored_kind, $stored_count, array $clean ) {
+		if ( self::kind( $stored_kind ) === $clean['kind'] || (int) $stored_count < 1 ) {
+			return null;
+		}
+		foreach ( $clean['questions'] as $q ) {
+			if ( '' !== self::problem( $q ) ) {
+				return new WP_Error(
+					'tbttm_kind_locked',
+					__( 'Delete the questions before changing the type of test.', 'tbt-test-maker' ),
+					array( 'status' => 400 )
+				);
+			}
+		}
+		return null;
+	}
+
+	/**
 	 * "Questions 3, 7 are not finished. Question 3: no question text. …"
 	 *
 	 * @param array<int, string> $problems 1-based number → problem.
@@ -229,17 +272,19 @@ class TBTTM_Validator {
 	}
 
 	/**
-	 * Clean one question.
+	 * Clean one question as the test's kind. The question's own `type` from
+	 * the client is ignored.
 	 *
-	 * @param array $q Raw question.
+	 * @param array  $q    Raw question.
+	 * @param string $kind The test's kind: 'choice' or 'gap'.
 	 * @return array
 	 */
-	private function sanitise_question( array $q ) {
+	private function sanitise_question( array $q, $kind ) {
 		$id = isset( $q['id'] ) && is_numeric( $q['id'] ) ? max( 0, (int) $q['id'] ) : 0;
 
-		// The type decides, never the content: square brackets in a multiple
-		// choice question stay ordinary text.
-		if ( isset( $q['type'] ) && 'gap' === $q['type'] ) {
+		// The test's kind decides, never the content: square brackets in a
+		// multiple choice question stay ordinary text.
+		if ( 'gap' === $kind ) {
 			$body = self::cut( self::multiline( $q['body'] ?? '' ), TBTTM_Gaps::BODY_MAX );
 			return array(
 				'id'   => $id,

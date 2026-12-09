@@ -257,7 +257,11 @@
 			+ ' data-title="' + esc( t.title ) + '" data-slug="' + esc( t.slug ) + '" data-url="' + esc( t.url ) + '" data-status="' + esc( t.status ) + '" data-access="' + esc( t.access ) + '">'
 			+ '<div class="tbttm-test-row__main"><h3 class="tbttm-test-row__title">' + esc( t.title ) + '</h3>'
 			+ '<p class="tbttm-test-row__meta"><span class="tbttm-badge ' + ( pub ? 'tbttm-badge--published' : 'tbttm-badge--draft' ) + '">' + ( pub ? 'Published' : 'Draft' ) + '</span>'
-			+ factsOf( t ).map( function ( f ) { return '<span>' + esc( f ) + '</span>'; } ).join( '' )
+			// The library names the kind before the count; the results page
+			// shares factsOf() and does not.
+			+ factsOf( t ).map( function ( f, i ) {
+				return '<span>' + ( i === 0 ? ( t.kind === 'gap' ? 'Fill in the gaps' : 'Multiple choice' ) + ' · ' : '' ) + esc( f ) + '</span>';
+			} ).join( '' )
 			+ ( pub || t.attempts > 0 ? '<span>' + ( results
 				? '<a class="tbttm-test-row__count" href="' + esc( results ) + '" data-tbttm-results-link data-href="' + esc( results ) + '">' + plural( t.attempts, 'attempt', 'attempts' ) + '</a>'
 				: plural( t.attempts, 'attempt', 'attempts' ) ) + '</span>' : '' )
@@ -1044,11 +1048,38 @@
 	 * Builder
 	 * ------------------------------------------------------------------- */
 
-	var TEMPLATE = [
-		[ 'question', 'answer_a', 'answer_b', 'answer_c', 'answer_d', 'correct' ],
-		[ 'Tom: This weather is just horrible today.\nJenny: You can say that again!\n\nCo Jenny ma na myśli?', 'Masz całkowitą rację.', 'Nie jestem pewien.', 'Powtórz to głośniej.', '', 'a' ],
-		[ 'Które zdanie jest poprawne?', 'I am agree with you.', 'I agree to you.', 'I agree with you.', 'I agree you.', 'c' ],
-	];
+	// The importer's templates: one for a multiple choice test, two for a
+	// fill in the gaps test.
+	var TEMPLATES = {
+		choice: [
+			[ 'question', 'answer_a', 'answer_b', 'answer_c', 'answer_d', 'correct' ],
+			[ 'Tom: This weather is just horrible today.\nJenny: You can say that again!\n\nCo Jenny ma na myśli?', 'Masz całkowitą rację.', 'Nie jestem pewien.', 'Powtórz to głośniej.', '', 'a' ],
+			[ 'Które zdanie jest poprawne?', 'I am agree with you.', 'I agree to you.', 'I agree with you.', 'I agree you.', 'c' ],
+		],
+		brackets: [
+			[ 'question' ],
+			[ 'I couldn\'t agree [more].' ],
+			[ 'I [don\'t|do not] mind at all.' ],
+			[ 'I know this song by [-|x|0] heart.' ],
+			[ 'It took me ages to [figure] it [out].' ],
+		],
+		blanks: [
+			[ 'question', 'answer', 'answer_2' ],
+			[ 'Tom has decided to go on ___ diet.', 'a', '' ],
+			[ 'I know this song by ___ heart.', '-', '' ],
+			[ 'It took me ages to ___ it ___.', 'figure', 'out' ],
+		],
+	};
+
+	/** A template as a table, as the teacher will see it in Excel. */
+	function templateHtml( rows ) {
+		return '<div class="tbttm-tblwrap"><table class="tbttm-table"><thead><tr>'
+			+ rows[ 0 ].map( function ( c ) { return '<th>' + c + '</th>'; } ).join( '' ) + '</tr></thead><tbody>'
+			+ rows.slice( 1 ).map( function ( r ) {
+				return '<tr>' + r.map( function ( c, i ) { return '<td' + ( i === 0 ? ' class="tbttm-table__q"' : '' ) + '>' + esc( c ) + '</td>'; } ).join( '' ) + '</tr>';
+			} ).join( '' )
+			+ '</tbody></table></div>';
+	}
 
 	/** The first thing that keeps a question from being published, or ''. */
 	function problems( q ) {
@@ -1077,13 +1108,12 @@
 		}
 
 		var uid = 1;
+		// Every question takes the test's kind.
 		function mkq( q ) {
 			return {
 				key: uid++,
 				id: q && q.id ? q.id : 0,
-				// Answers typed for the other type are kept while the
-				// builder is open and dropped on save.
-				type: q && q.type === 'gap' ? 'gap' : 'choice',
+				type: d.kind === 'gap' ? 'gap' : 'choice',
 				body: q && q.body ? q.body : '',
 				options: q && q.options ? q.options.slice() : [ '', '', '' ],
 				correct: q && q.correct !== undefined && q.correct !== null ? q.correct : null,
@@ -1092,6 +1122,8 @@
 
 		var d = {
 			id: src ? src.id : 0,
+			// '' until a new test's kind is chosen; a saved test always has one.
+			kind: src ? ( src.kind === 'gap' ? 'gap' : 'choice' ) : '',
 			title: src ? src.title : '',
 			intro: src ? src.intro : '',
 			image_id: src ? src.image_id : 0,
@@ -1111,8 +1143,9 @@
 			lesson_id: src && src.lesson_id ? +src.lesson_id : 0,
 			certificate: !! ( src && src.certificate ),
 			email_result: !! ( src && src.email_result ),
-			questions: src ? src.questions.map( mkq ) : [],
+			questions: [],
 		};
+		d.questions = src ? src.questions.map( mkq ) : [];
 		// The teacher's own classes, printed by the server. Without TBT Notes,
 		// or without a class, the Class field is not shown and not sent.
 		var CLASSES = Array.isArray( CFG.classes ) ? CFG.classes : [];
@@ -1158,11 +1191,7 @@
 				+ '<button type="button" class="tbttm-icon tbttm-icon--del" data-act="delq" data-q="' + q.key + '" aria-label="Remove question ' + ( i + 1 ) + '">×</button>'
 				+ '</div>';
 			if ( open ) {
-				html += '<div class="tbttm-q__body">'
-					+ '<div class="tbttm-seg" role="radiogroup" aria-label="Question type">'
-					+ '<label><input type="radio" name="tbttm-type-' + q.key + '" id="tbttm-type-' + q.key + '-choice" data-q="' + q.key + '" data-type="choice"' + ( gap ? '' : ' checked' ) + '>Multiple choice</label>'
-					+ '<label><input type="radio" name="tbttm-type-' + q.key + '" id="tbttm-type-' + q.key + '-gap" data-q="' + q.key + '" data-type="gap"' + ( gap ? ' checked' : '' ) + '>Fill in the gaps</label>'
-					+ '</div>';
+				html += '<div class="tbttm-q__body">';
 			}
 			if ( open && gap ) {
 				html += '<div class="tbttm-field"><label class="tbttm-field__label" for="tbttm-qt-' + q.key + '">Text</label>'
@@ -1195,26 +1224,68 @@
 
 		/** "5 questions, 7 points. Click a question to open it." */
 		function countLine() {
+			if ( ! d.questions.length ) {
+				return 'No questions yet. Add one, or import rows from Excel.';
+			}
 			var points = d.questions.reduce( function ( sum, q ) { return sum + pointsOf( q ); }, 0 );
 			return plural( d.questions.length, 'question', 'questions' ) + ', ' + plural( points, 'point', 'points' ) + '. Click a question to open it.';
 		}
 
+		/** A template's Copy button; the one clicked last reads "Template copied". */
+		function copyTplHtml( name ) {
+			return '<button type="button" class="tbttm-btn tbttm-btn--small" data-act="imp-tpl" data-tpl="' + name + '">'
+				+ ( imp.copied === name ? 'Template copied' : 'Copy template' ) + '</button>';
+		}
+
+		/** One of a fill in the gaps test's two layouts. */
+		function layoutHtml( name, title, hint ) {
+			return '<div class="tbttm-layout"><h4 class="tbttm-layout__title">' + title + '</h4>'
+				+ '<span class="tbttm-hint">' + esc( hint ) + '</span>'
+				+ templateHtml( TEMPLATES[ name ] )
+				+ '<div class="tbttm-rowline">' + copyTplHtml( name ) + '</div></div>';
+		}
+
+		/**
+		 * A new test's first card: the kind of test, before any stage. Each
+		 * option is one button.
+		 */
+		function chooserHtml() {
+			return '<section class="tbttm-stage tbttm-stage--numbered tbttm-chooser">'
+				+ '<div class="tbttm-stage__head"><h2 class="tbttm-stage__title">What kind of test?</h2>'
+				+ '<p class="tbttm-stage__sub">Every question in the test will be this kind. You can still change it while the test has no questions.</p></div>'
+				+ '<div class="tbttm-kinds">'
+				+ '<button type="button" class="tbttm-kind" data-act="kind" data-kind="choice">'
+				+ '<span class="tbttm-kind__title">Multiple choice</span>'
+				+ '<span class="tbttm-kind__line">Students pick the right answer from two to six.</span>'
+				+ '<span class="tbttm-kind__ex" aria-hidden="true">I ___ with you.'
+				+ '<span class="tbttm-kind__opt">a) am agree</span><span class="tbttm-kind__opt is-right">b) agree ✓</span><span class="tbttm-kind__opt">c) agree to</span></span>'
+				+ '<span class="tbttm-kind__go">Start →</span></button>'
+				+ '<button type="button" class="tbttm-kind" data-act="kind" data-kind="gap">'
+				+ '<span class="tbttm-kind__title">Fill in the gaps</span>'
+				+ '<span class="tbttm-kind__line">Students type the missing words into a sentence, a dialogue or a paragraph.</span>'
+				+ '<span class="tbttm-kind__ex" aria-hidden="true">I couldn’t agree <span class="tbttm-gchip">more</span>. It took me ages to <span class="tbttm-gchip">figure</span> it <span class="tbttm-gchip">out</span>.</span>'
+				+ '<span class="tbttm-kind__go">Start →</span></button>'
+				+ '</div></section>';
+		}
+
 		function importerHtml() {
 			var rows = imp.rows;
+			var gapTest = d.kind === 'gap';
 			var good = rows ? rows.filter( function ( r ) { return ! r.problem; } ) : [];
 			var bad = rows ? rows.length - good.length : 0;
 			var html = '<div class="tbttm-imp" id="tbttm-imp">'
 				+ '<h3 class="tbttm-imp__title">Import questions</h3>'
-				+ '<div class="tbttm-field"><span class="tbttm-field__label">1. Use this layout</span>'
-				+ '<span class="tbttm-hint">One question per row. Up to six answers (answer_a to answer_f). In “correct”, put the letter of the right answer. For a dialogue, put each line on a new line inside the question cell (Alt+Enter in Excel). For fill in the gaps, use only the question column: one sentence per row, with each answer in square brackets.</span>'
-				+ '<div class="tbttm-tblwrap"><table class="tbttm-table"><thead><tr>'
-				+ TEMPLATE[ 0 ].map( function ( c ) { return '<th>' + c + '</th>'; } ).join( '' ) + '</tr></thead><tbody>'
-				+ TEMPLATE.slice( 1 ).map( function ( r ) {
-					return '<tr>' + r.map( function ( c, i ) { return '<td' + ( i === 0 ? ' class="tbttm-table__q"' : '' ) + '>' + esc( c ) + '</td>'; } ).join( '' ) + '</tr>';
-				} ).join( '' )
-				+ '</tbody></table></div>'
-				+ '<div class="tbttm-rowline"><button type="button" class="tbttm-btn tbttm-btn--small" data-act="imp-tpl">' + ( imp.copied ? 'Template copied' : 'Copy template' ) + '</button>'
-				+ '<span class="tbttm-hint">Then paste it into an empty Excel sheet.</span></div></div>'
+				+ ( d.kind === 'gap'
+					? '<div class="tbttm-field"><span class="tbttm-field__label">1. Use one of these layouts</span>'
+						+ '<div class="tbttm-layouts">'
+						+ layoutHtml( 'brackets', 'Answers in brackets', 'One sentence per row, question column only. Put each answer in square brackets. Two accepted answers: [don’t|do not]. A whole paragraph can go in one cell (Alt+Enter for a new line).' )
+						+ layoutHtml( 'blanks', 'Blanks and answers', 'Put ___ where the gap is and the answer in the next column. Two gaps, two answer columns. Write - when no word is needed: students can type -, x or 0.' )
+						+ '</div><span class="tbttm-hint">Copy a template, then paste it into an empty Excel sheet.</span></div>'
+					: '<div class="tbttm-field"><span class="tbttm-field__label">1. Use this layout</span>'
+						+ '<span class="tbttm-hint">One question per row. Up to six answers (answer_a to answer_f). In “correct”, put the letter of the right answer. For a dialogue, put each line on a new line inside the question cell (Alt+Enter in Excel).</span>'
+						+ templateHtml( TEMPLATES.choice )
+						+ '<div class="tbttm-rowline">' + copyTplHtml( 'choice' )
+						+ '<span class="tbttm-hint">Then paste it into an empty Excel sheet.</span></div></div>' )
 				+ '<div class="tbttm-field"><label class="tbttm-field__label" for="tbttm-imp-text">2. Paste your rows here</label>'
 				+ '<textarea class="tbttm-input" id="tbttm-imp-text" placeholder="Select the rows in Excel, copy, and paste them here.">' + esc( imp.text ) + '</textarea>'
 				+ '<div class="tbttm-rowline"><label class="tbttm-btn tbttm-btn--small" for="tbttm-imp-file">Choose a CSV file</label>'
@@ -1226,19 +1297,30 @@
 				if ( rows.length ) {
 					html += '<span class="tbttm-hint">' + plural( good.length, 'question', 'questions' ) + ' ready'
 						+ ( bad ? ', ' + plural( bad, 'row', 'rows' ) + ' with a problem. Rows with a problem are left out.' : '.' ) + '</span>'
-						+ '<div class="tbttm-tblwrap"><table class="tbttm-table"><thead><tr><th>Row</th><th>Question</th><th>Answers</th><th>Correct</th><th>Check</th></tr></thead><tbody>'
+						+ '<div class="tbttm-tblwrap"><table class="tbttm-table"><thead><tr>'
+						+ ( gapTest ? '<th>Row</th><th>Question</th><th>Gaps</th><th>Check</th>' : '<th>Row</th><th>Question</th><th>Answers</th><th>Correct</th><th>Check</th>' )
+						+ '</tr></thead><tbody>'
 						+ rows.map( function ( r ) {
-							var isGap = r.type === 'gap';
-							// A gap row shows its answer key and its gaps; Correct stays empty.
-							return '<tr' + ( r.problem ? ' class="is-bad"' : '' ) + '><td>' + r.row + '</td>'
-								+ '<td class="tbttm-table__q' + ( isGap ? ' tbttm-table__key' : '' ) + '">' + ( isGap ? keyHtml( r.text ) : esc( r.text ) ) + '</td>'
-								+ '<td>' + ( isGap ? plural( r.gaps.length, 'gap', 'gaps' ) : r.opts.map( function ( o, k ) { return LETTERS[ k ] + ') ' + esc( o ); } ).join( '\n' ) ) + '</td>'
-								+ '<td>' + ( isGap || r.key === null ? '' : LETTERS[ r.key ] ) + '</td>'
-								+ '<td>' + ( r.problem ? '<span class="tbttm-prob">' + esc( r.problem ) + '</span>' : '<span class="tbttm-fine">✓</span>' ) + '</td></tr>';
+							var check = '<td>' + ( r.problem ? '<span class="tbttm-prob">' + esc( r.problem ) + '</span>' : '<span class="tbttm-fine">✓</span>' ) + '</td></tr>';
+							var head = '<tr' + ( r.problem ? ' class="is-bad"' : '' ) + '><td>' + r.row + '</td>';
+							if ( gapTest ) {
+								// A good row shows its answer key; a bad one, its text as typed.
+								return head
+									+ '<td class="tbttm-table__q' + ( r.problem ? '' : ' tbttm-table__key' ) + '">' + ( r.problem ? esc( r.text ) : keyHtml( r.text ) ) + '</td>'
+									+ '<td>' + ( r.problem ? '' : plural( r.gaps.length, 'gap', 'gaps' ) ) + '</td>'
+									+ check;
+							}
+							return head
+								+ '<td class="tbttm-table__q">' + esc( r.text ) + '</td>'
+								+ '<td>' + r.opts.map( function ( o, k ) { return LETTERS[ k ] + ') ' + esc( o ); } ).join( '\n' ) + '</td>'
+								+ '<td>' + ( r.key === null ? '' : LETTERS[ r.key ] ) + '</td>'
+								+ check;
 						} ).join( '' )
 						+ '</tbody></table></div>';
 				} else {
-					html += '<p class="tbttm-note tbttm-note--error">No rows found. Paste at least one row with a question, two answers and the correct letter, or a sentence with an answer in square brackets.</p>';
+					html += '<p class="tbttm-note tbttm-note--error">No rows found. ' + ( gapTest
+						? 'Paste at least one sentence with an answer in square brackets, or with ___ and an answer.'
+						: 'Paste at least one row with a question, two answers and the correct letter.' ) + '</p>';
 				}
 				html += '</div>';
 			}
@@ -1462,13 +1544,32 @@
 
 			html += '<div class="tbttm-stages">';
 
+			// A new test chooses its kind before anything else.
+			if ( ! d.kind ) {
+				root.innerHTML = html + chooserHtml() + '</div>';
+				if ( focusId ) {
+					var first = document.getElementById( focusId );
+					if ( first ) {
+						first.focus( { preventScroll: true } );
+					}
+				}
+				return;
+			}
+
+			var locked = n > 0;
+
 			// 1. About the test
 			html += '<section class="tbttm-stage tbttm-stage--numbered">'
 				+ stageHead( 1, 'About the test', 'Name the test and tell students what it practises. The picture is optional.' )
+				+ '<div class="tbttm-field"><span class="tbttm-field__label" id="tbttm-kind-label">Type of test</span>'
+				+ '<div class="tbttm-seg" role="radiogroup" aria-labelledby="tbttm-kind-label">'
+				+ '<label><input type="radio" name="tbttm-kind" id="tbttm-kind-choice" value="choice"' + ( d.kind === 'choice' ? ' checked' : '' ) + ( locked ? ' disabled' : '' ) + '>Multiple choice</label>'
+				+ '<label><input type="radio" name="tbttm-kind" id="tbttm-kind-gap" value="gap"' + ( d.kind === 'gap' ? ' checked' : '' ) + ( locked ? ' disabled' : '' ) + '>Fill in the gaps</label></div>'
+				+ '<span class="tbttm-hint">' + ( locked ? 'To change the type, delete the questions first.' : 'Every question in the test is this kind.' ) + '</span></div>'
 				+ '<div class="tbttm-field"><label class="tbttm-field__label" for="tbttm-f-title">Title</label>'
 				+ '<input class="tbttm-input tbttm-input--content" id="tbttm-f-title" type="text" maxlength="200" data-f="title" value="' + esc( d.title ) + '" placeholder="e.g. Expressing Opinions in English"></div>'
 				+ '<div class="tbttm-field"><label class="tbttm-field__label" for="tbttm-f-intro">Introduction</label>'
-				+ '<textarea class="tbttm-input tbttm-input--content" id="tbttm-f-intro" maxlength="1000" data-f="intro" placeholder="One or two sentences the student reads before starting.">' + esc( d.intro ) + '</textarea></div>'
+				+ '<textarea class="tbttm-input tbttm-input--content" id="tbttm-f-intro" maxlength="1000" data-f="intro" placeholder="' + ( d.kind === 'gap' ? 'e.g. Write a, an or the. If no word is needed, write -.' : 'One or two sentences the student reads before starting.' ) + '">' + esc( d.intro ) + '</textarea></div>'
 				+ '<div class="tbttm-field"><span class="tbttm-field__label">Feature image</span>'
 				+ ( d.image_url ? '<img class="tbttm-feat" src="' + esc( d.image_url ) + '" alt="Feature image preview">' : '' )
 				+ '<div class="tbttm-rowline"><label class="tbttm-btn tbttm-btn--small' + ( uploading ? ' is-busy' : '' ) + '" for="tbttm-img" aria-disabled="' + uploading + '">'
@@ -1560,9 +1661,10 @@
 				certificate: !! d.certificate,
 				email_result: !! d.email_result,
 				status: status,
+				kind: d.kind === 'gap' ? 'gap' : 'choice',
 				questions: d.questions.map( function ( q ) {
-					// Only what the question's type uses is sent: answers
-					// typed for the other type are dropped on save.
+					// Only what the test's kind uses is sent. The server
+					// reads every question as the test's kind.
 					return q.type === 'gap'
 						? { id: q.id || 0, type: 'gap', body: q.body }
 						: { id: q.id || 0, type: 'choice', body: q.body, options: q.options, correct: q.correct };
@@ -1794,7 +1896,7 @@
 		}
 
 		function checkRows() {
-			imp.rows = PARSE ? PARSE.readRows( imp.text ) : [];
+			imp.rows = PARSE ? PARSE.readRows( imp.text, d.kind ) : [];
 			render();
 		}
 
@@ -1804,7 +1906,8 @@
 			var add = good.slice( 0, room );
 			var left = good.length - add.length;
 			add.forEach( function ( r ) {
-				d.questions.push( r.type === 'gap' ? mkq( { type: 'gap', body: r.text.slice( 0, GAP_BODY_MAX ) } ) : mkq( { body: r.text, options: r.opts, correct: r.key } ) );
+				// A gap row's text is already in bracket form.
+				d.questions.push( d.kind === 'gap' ? mkq( { body: r.text.slice( 0, GAP_BODY_MAX ) } ) : mkq( { body: r.text, options: r.opts, correct: r.key } ) );
 			} );
 			imp = null;
 			touch();
@@ -1968,10 +2071,14 @@
 				} );
 				return;
 			}
-			if ( t.type === 'radio' && t.dataset.type && t.dataset.q ) {
-				// Switching type keeps the text.
-				findQ( t.dataset.q ).type = t.dataset.type === 'gap' ? 'gap' : 'choice';
-				touch();
+			if ( t.name === 'tbttm-kind' ) {
+				// Only while the test has no questions. The importer closes,
+				// so it opens again with the new kind's layout.
+				if ( ! d.questions.length ) {
+					d.kind = t.value === 'gap' ? 'gap' : 'choice';
+					imp = null;
+					touch();
+				}
 				render( t.id );
 				return;
 			}
@@ -2011,14 +2118,15 @@
 					openQ = openQ === q.key ? null : q.key;
 					render( 'tbttm-qt-' + q.key );
 					return;
+				case 'kind':
+					d.kind = b.dataset.kind === 'gap' ? 'gap' : 'choice';
+					render( 'tbttm-f-title' );
+					return;
 				case 'addq': {
 					if ( d.questions.length >= MAX_Q ) {
 						return;
 					}
-					// A new question takes the type of the question before
-					// it; the first question of a test is multiple choice.
-					var before = d.questions[ d.questions.length - 1 ];
-					var nq = mkq( before ? { type: before.type } : null );
+					var nq = mkq( null );
 					d.questions.push( nq );
 					openQ = nq.key;
 					msg = null;
@@ -2067,7 +2175,7 @@
 					render( 'tbttm-img' );
 					return;
 				case 'imp-open':
-					imp = { text: '', rows: null, copied: false };
+					imp = { text: '', rows: null, copied: '' };
 					render( 'tbttm-imp-text' );
 					return;
 				case 'imp-close':
@@ -2078,14 +2186,15 @@
 					checkRows();
 					return;
 				case 'imp-tpl': {
-					var tsv = TEMPLATE.map( function ( r ) {
+					var tpl = TEMPLATES[ b.dataset.tpl ] ? b.dataset.tpl : 'choice';
+					var tsv = TEMPLATES[ tpl ].map( function ( r ) {
 						return r.map( function ( c ) {
 							return /[\n\t"]/.test( c ) ? '"' + c.replace( /"/g, '""' ) + '"' : c;
 						} ).join( '\t' );
 					} ).join( '\n' );
 					copyText( tsv ).then( function () {
 						if ( imp ) {
-							imp.copied = true;
+							imp.copied = tpl;
 							render();
 						}
 					}, function () {} );

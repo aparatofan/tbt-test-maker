@@ -92,6 +92,12 @@ same( TBTTM_Gaps::normalise( "  Don't  " ), "don't", 'normalise: lower case and 
 same( TBTTM_Gaps::normalise( 'do    not' ), 'do not', 'normalise: runs of spaces become one' );
 same( TBTTM_Gaps::normalise( "do\t\n not" ), 'do not', 'normalise: tabs and line breaks are spaces' );
 same( TBTTM_Gaps::normalise( "do\u{00A0}not" ), 'do not', 'normalise: a non-breaking space is a space' );
+same( TBTTM_Gaps::normalise( '–' ), '-', 'normalise: an en dash is a hyphen' );
+same( TBTTM_Gaps::normalise( '—' ), '-', 'normalise: an em dash is a hyphen' );
+$noword = TBTTM_Gaps::parse( 'I know this song by [-|x|0] heart.' )[0];
+ok( TBTTM_Gaps::right( '–', $noword ), 'right: a typed en dash counts as - in a no-word gap' );
+ok( TBTTM_Gaps::right( 'x', $noword ) && TBTTM_Gaps::right( '0', $noword ) && TBTTM_Gaps::right( '-', $noword ), 'right: -, x and 0 all count in a no-word gap' );
+ok( ! TBTTM_Gaps::right( 'the', $noword ), 'right: a word in a no-word gap is wrong' );
 same( TBTTM_Gaps::normalise( 'ŻÓŁĆ' ), 'żółć', 'normalise: Polish capitals' );
 foreach ( array( '’', '‘', '`', '´', "'" ) as $mark ) {
 	same( TBTTM_Gaps::normalise( "don{$mark}t" ), "don't", "normalise: apostrophe {$mark}" );

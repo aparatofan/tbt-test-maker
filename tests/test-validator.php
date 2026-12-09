@@ -263,34 +263,44 @@ function gapq( $body, $id = 0 ) {
 		'correct' => 1,
 	);
 }
+function gaptest( array $over = array() ) {
+	return test( array_merge( array( 'kind' => 'gap' ), $over ) );
+}
 function gap_problem( $body ) {
 	global $v;
-	$r = $v->validate( test( array( 'questions' => array( gapq( $body ) ) ) ) );
+	$r = $v->validate( gaptest( array( 'questions' => array( gapq( $body ) ) ) ) );
 	return is_wp_error( $r ) ? $r->get_error_message() : '';
 }
 
-$r = $v->sanitise( test( array( 'questions' => array( gapq( "I couldn't agree [more].", 9 ) ) ) ) );
+$r = $v->sanitise( gaptest( array( 'questions' => array( gapq( "I couldn't agree [more].", 9 ) ) ) ) );
 same(
 	$r['questions'][0],
 	array( 'id' => 9, 'type' => 'gap', 'body' => "I couldn't agree [more].", 'gaps' => array( array( 'more' ) ) ),
 	'gap: body kept, gaps read from it, options and correct dropped'
 );
 
-$r = $v->validate( test( array( 'questions' => array( gapq( "As [far] as I'm [concerned], it was too long." ) ) ) ) );
+$r = $v->validate( gaptest( array( 'questions' => array( gapq( "As [far] as I'm [concerned], it was too long." ) ) ) ) );
 ok( ! is_wp_error( $r ), 'gap: a question with two gaps can be published' );
 same( $r['questions'][0]['gaps'], array( array( 'far' ), array( 'concerned' ) ), 'gap: several gaps, in order' );
 ok( ! array_key_exists( 'options', $r['questions'][0] ), 'gap: a published gap question has no options' );
 
-$r = $v->validate( test( array( 'questions' => array( gapq( "Really? I [don't | do not] think so." ) ) ) ) );
+$r = $v->validate( gaptest( array( 'questions' => array( gapq( "Really? I [don't | do not] think so." ) ) ) ) );
 same( $r['questions'][0]['gaps'], array( array( "don't", 'do not' ) ), 'gap: accepted alternatives, trimmed' );
 same( $r['questions'][0]['body'], "Really? I [don't | do not] think so.", 'gap: the body stays as the teacher wrote it' );
 
-$r = $v->validate( test( array( 'questions' => array( gapq( 'Zażółć [gęślą] jaźń.' ) ) ) ) );
+$r = $v->validate( gaptest( array( 'questions' => array( gapq( 'Zażółć [gęślą] jaźń.' ) ) ) ) );
 same( $r['questions'][0]['gaps'], array( array( 'gęślą' ) ), 'gap: Polish letters' );
 
-$r = $v->validate( test( array( 'questions' => array( question(), gapq( 'I see your [point].' ) ) ) ) );
-ok( ! is_wp_error( $r ), 'gap: gap and multiple choice questions sit in one test' );
-same( array( $r['questions'][0]['type'], $r['questions'][1]['type'] ), array( 'choice', 'gap' ), 'gap: each question keeps its type' );
+// The test's kind decides, never the question's own type.
+$r = $v->sanitise( gaptest( array( 'questions' => array( array_merge( gapq( 'I see your [point].' ), array( 'type' => 'choice' ) ) ) ) ) );
+same( $r['questions'][0]['type'], 'gap', 'kind: a gap test stores a question sent as choice as gap' );
+same( $r['questions'][0]['gaps'], array( array( 'point' ) ), 'kind: and reads its gaps' );
+$r = $v->sanitise( test( array( 'questions' => array( gapq( 'I see your [point].' ) ) ) ) );
+same( $r['questions'][0]['type'], 'choice', 'kind: a choice test stores a question sent as gap as choice' );
+same( $r['kind'], 'choice', 'kind: a payload with no kind reads as choice' );
+same( $v->sanitise( test( array( 'kind' => 'essay' ) ) )['kind'], 'choice', 'kind: an unknown kind reads as choice' );
+same( $v->sanitise( gaptest() )['kind'], 'gap', 'kind: gap kept' );
+same( TBTTM_Validator::kind( '' ), 'choice', 'kind: an empty stored kind reads as choice' );
 
 same( gap_problem( '' ), 'Question 1 is not finished: no text.', 'gap: no text' );
 same( gap_problem( 'I could not agree more.' ), 'Question 1 is not finished: no gap yet.', 'gap: no gap yet' );
@@ -302,7 +312,7 @@ same( gap_problem( 'An [[inner]] gap.' ), 'Question 1 is not finished: a bracket
 same( gap_problem( str_repeat( '[a] ', TBTTM_Gaps::GAPS_MAX + 1 ) ), 'Question 1 is not finished: too many gaps.', 'gap: too many gaps' );
 same( gap_problem( str_repeat( '[a] ', TBTTM_Gaps::GAPS_MAX ) ), '', 'gap: sixty gaps are allowed' );
 
-$broken = test( array( 'questions' => array( gapq( 'No gap here' ), gapq( '' ), gapq( 'Open [bracket' ) ) ) );
+$broken = gaptest( array( 'questions' => array( gapq( 'No gap here' ), gapq( '' ), gapq( 'Open [bracket' ) ) ) );
 same( count( $v->sanitise( $broken )['questions'] ), 3, 'gap: a draft saves with any of these' );
 same( error_code( $v->validate( $broken ) ), 'tbttm_unfinished_questions', 'gap: the same draft cannot be published' );
 
@@ -316,10 +326,22 @@ same( $v->sanitise( test( array( 'questions' => array( array_merge( question(), 
 
 // Limits: a gap body is longer than a multiple choice one.
 $long = str_repeat( 'word ', 1100 ) . '[gap]';
-$r    = $v->sanitise( test( array( 'questions' => array( gapq( $long ), question( $long ) ) ) ) );
+$r    = $v->sanitise( gaptest( array( 'questions' => array( gapq( $long ) ) ) ) );
 same( $r['questions'][0]['body'], $long, 'gap: a body up to 6000 characters is kept whole' );
-same( mb_strlen( $r['questions'][1]['body'] ) <= TBTTM_Validator::BODY_MAX, true, 'choice: a body is still cut at 2000' );
-same( mb_strlen( $v->sanitise( test( array( 'questions' => array( gapq( str_repeat( 'x', 7000 ) ) ) ) ) )['questions'][0]['body'] ), TBTTM_Gaps::BODY_MAX, 'gap: a longer body is cut at 6000' );
+$r    = $v->sanitise( test( array( 'questions' => array( question( $long ) ) ) ) );
+same( mb_strlen( $r['questions'][0]['body'] ) <= TBTTM_Validator::BODY_MAX, true, 'choice: a body is still cut at 2000' );
+same( mb_strlen( $v->sanitise( gaptest( array( 'questions' => array( gapq( str_repeat( 'x', 7000 ) ) ) ) ) )['questions'][0]['body'] ), TBTTM_Gaps::BODY_MAX, 'gap: a longer body is cut at 6000' );
+
+/* ---------- changing the kind ---------- */
+
+$to_gap = $v->sanitise( gaptest( array( 'questions' => array( question() ) ) ) );
+same( error_code( TBTTM_Validator::kind_change_error( 'choice', 2, $to_gap ) ), 'tbttm_kind_locked', 'kind change: refused while the stored test has questions' );
+same( TBTTM_Validator::kind_change_error( 'choice', 2, $to_gap )->get_error_message(), 'Delete the questions before changing the type of test.', 'kind change: the message' );
+same( TBTTM_Validator::kind_change_error( 'choice', 0, $v->sanitise( gaptest( array( 'questions' => array() ) ) ) ), null, 'kind change: accepted on an empty test' );
+same( TBTTM_Validator::kind_change_error( 'choice', 0, $to_gap ), null, 'kind change: accepted when the stored test has no questions yet' );
+same( TBTTM_Validator::kind_change_error( 'choice', 2, $v->sanitise( gaptest( array( 'questions' => array( gapq( 'A [clean] gap.' ) ) ) ) ) ), null, 'kind change: accepted when every question is clean as the new kind' );
+same( TBTTM_Validator::kind_change_error( 'gap', 3, $v->sanitise( gaptest() ) ), null, 'kind change: the same kind is never refused' );
+same( TBTTM_Validator::kind_change_error( '', 3, $v->sanitise( test() ) ), null, 'kind change: an empty stored kind is choice' );
 
 echo "{$pass} passed, {$fail} failed\n";
 exit( $fail ? 1 : 0 );
