@@ -1,0 +1,155 @@
+/*
+ * TBT Test Maker: the Import from QSM screen (wp-admin).
+ *
+ * Standard admin markup does the layout; this only adds the lines under a
+ * status and the preview. No colour of its own: everything comes from the
+ * shared TBT tokens.
+ */
+
+.tbttm-qsm__summary {
+	font-size: 14px;
+	margin: 12px 0 4px;
+}
+
+.tbttm-qsm__bar {
+	overflow: hidden;
+}
+
+.tbttm-qsm__bar .search-box {
+	margin: 8px 0 0;
+}
+
+.tbttm-qsm__bulk {
+	clear: both;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	padding: 12px 0;
+}
+
+.tbttm-qsm__table td {
+	vertical-align: top;
+}
+
+.tbttm-qsm__table th:first-child,
+.tbttm-qsm__table td:first-child {
+	width: 5em;
+}
+
+.tbttm-qsm__actions {
+	white-space: nowrap;
+}
+
+.tbttm-qsm__actions .button {
+	margin: 0 4px 4px 0;
+}
+
+.tbttm-qsm__status {
+	font-weight: 600;
+}
+
+.tbttm-qsm__line,
+.tbttm-qsm__note,
+.tbttm-qsm__info,
+.tbttm-qsm__error {
+	display: block;
+	font-size: 12px;
+	line-height: 1.5;
+	margin-top: 2px;
+}
+
+.tbttm-qsm__info {
+	color: var(--tbt-muted);
+}
+
+.tbttm-qsm__error {
+	color: var(--tbt-error);
+}
+
+/* ---------- Preview: the questions as Teacher Mode shows them ---------- */
+
+.tbttm-qsm__preview {
+	padding: 16px 24px 20px;
+	background: var(--tbt-canvas);
+}
+
+.tbttm-qsm__test + .tbttm-qsm__test {
+	margin-top: 24px;
+	padding-top: 16px;
+	border-top: 1px solid var(--tbt-border);
+}
+
+.tbttm-qsm__test h3 {
+	margin: 0 0 4px;
+}
+
+.tbttm-qsm__settings {
+	margin: 0 0 8px;
+	color: var(--tbt-muted);
+}
+
+.tbttm-qsm__intro {
+	white-space: pre-line;
+	font-style: italic;
+}
+
+.tbttm-qsm__questions {
+	margin: 12px 0 0 1.5em;
+}
+
+.tbttm-qsm__questions > li {
+	margin-bottom: 12px;
+}
+
+.tbttm-qsm__body {
+	margin: 0 0 4px;
+	white-space: pre-line;
+}
+
+.tbttm-qsm__options {
+	margin: 0 0 0 1em;
+	list-style: none;
+}
+
+.tbttm-qsm__options li {
+	margin: 2px 0;
+}
+
+.tbttm-qsm__options li.is-correct,
+.tbttm-qsm__tick {
+	color: var(--tbt-success);
+}
+
+/* Each gap as a blue word, as in the builder's answer key. */
+.tbttm-qsm__key {
+	margin: 0;
+	white-space: pre-line;
+	line-height: 2.1;
+}
+
+.tbttm-qsm__chip {
+	display: inline-block;
+	padding: 0 8px;
+	border: 1px solid var(--tbt-border);
+	border-bottom: 2px solid var(--tbt-blue);
+	border-radius: 8px;
+	background: var(--tbt-surface);
+	color: var(--tbt-blue-dark);
+	font-weight: 600;
+	line-height: 1.5;
+}
+
+.tbttm-qsm__chip i {
+	color: var(--tbt-muted);
+	font-style: normal;
+	font-weight: 400;
+}
+
+.tbttm-qsm__lines {
+	margin-top: 12px;
+}
+
+.tbttm-qsm__lines p {
+	margin: 2px 0;
+}
