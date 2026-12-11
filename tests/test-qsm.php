@@ -13,6 +13,7 @@ error_reporting( E_ALL );
 define( 'ABSPATH', __DIR__ . '/' );
 
 require __DIR__ . '/../includes/class-tbttm-qsm-convert.php';
+require __DIR__ . '/../includes/class-tbttm-qsm.php';
 
 $pass = 0;
 $fail = 0;
@@ -303,6 +304,37 @@ same( $s['certificate'], true, 'certificate: the old column, index 4 = 0' );
 
 same( TBTTM_QSM_Convert::embedded_ids( 'a [qsm quiz=12] b [qsm quiz="3"] [mlw_quizmaster quiz=5] [qsm_link id=7]Go[/qsm_link] <!-- wp:qsm/quiz {"quizID":9} /--> [qsm quiz=12]' ), array( 12, 3, 5, 7, 9 ), 'embeds: every form, each once' );
 same( TBTTM_QSM_Convert::embedded_ids( '[qsm quiz=&#8221;21&#8243;] quiz=4 [qsmx quiz=8]' ), array( 21 ), 'embeds: curly quotes from the editor; nothing that is not an embed' );
+
+/* ---------- 0.10.1: a typed question number is removed ---------- */
+
+same( TBTTM_QSM_Convert::strip_number( '1. I can hear my neighbours.' ), 'I can hear my neighbours.', 'number: "1. "' );
+same( TBTTM_QSM_Convert::strip_number( "12) Steve couldn't [contain] his anger." ), "Steve couldn't [contain] his anger.", 'number: "12) "' );
+same( TBTTM_QSM_Convert::strip_number( ' 3 . Three' ), 'Three', 'number: " 3 . "' );
+same( TBTTM_QSM_Convert::strip_number( '1990 was a good year.' ), '1990 was a good year.', 'number: "1990 was" stays' );
+same( TBTTM_QSM_Convert::strip_number( '3.5 is a number. 2. Not this' ), '3.5 is a number. 2. Not this', 'number: a decimal stays, and only the start counts' );
+same( TBTTM_QSM_Convert::strip_number( '1. 2. Twice' ), '2. Twice', 'number: only one number is removed' );
+$r = TBTTM_QSM_Convert::convert( quiz(), array( mc( '<p>1. I can hear my neighbours.</p>', two() ) ) );
+same( $r['payload']['questions'][0]['body'], 'I can hear my neighbours.', 'number: multiple choice body' );
+same( $r['payload']['questions'][0]['options'], array( 'yes', 'no' ), 'number: answers untouched' );
+$r = TBTTM_QSM_Convert::convert( quiz(), array( mc( 'Pick', array( array( '1. one', 0, 1 ), array( '2. two', 0, 0 ) ) ) ) );
+same( $r['payload']['questions'][0]['options'], array( '1. one', '2. two' ), 'number: never in answers' );
+$r = TBTTM_QSM_Convert::convert( quiz(), array( q( 14, "12) Steve couldn't %BLANK% his anger.", array( array( 'contain', 1, 1 ) ) ) ) );
+same( $r['payload']['questions'][0]['body'], "Steve couldn't [contain] his anger.", 'number: gap body' );
+$r = TBTTM_QSM_Convert::convert( quiz(), array( q( 14, '4. %BLANK% is the capital of France.', array( array( 'Paris', 1, 1 ) ) ) ) );
+same( $r['payload']['questions'][0]['body'], '[Paris] is the capital of France.', 'number: gap body whose number is followed by a gap' );
+
+/* ---------- 0.10.1: a test deleted in Test Maker ---------- */
+
+$map = array(
+	3  => array( 'test_id' => 8, 'imported_at' => '2026-12-11 08:00:00', 'status' => 'imported', 'qsm_url' => '/quiz/a/' ),
+	17 => array( 'test_ids' => array( 20, 21 ), 'imported_at' => '2026-12-11 08:00:00', 'status' => 'imported', 'qsm_url' => '' ),
+	18 => array( 'test_ids' => array( 30, 31 ), 'imported_at' => '2026-12-11 08:00:00', 'status' => 'imported', 'qsm_url' => '' ),
+	9  => array( 'test_id' => 0, 'imported_at' => '2026-12-11 08:00:00', 'status' => 'ignored', 'qsm_url' => '' ),
+	31 => array( 'test_id' => 5, 'imported_at' => '2026-12-11 08:00:00', 'status' => 'imported', 'qsm_url' => '' ),
+);
+$pruned = TBTTM_QSM::prune( $map, array( 5, 21 ) );
+same( array_keys( $pruned ), array( 17, 9, 31 ), 'deleted test: its entry goes; a split with one test left stays; ignored and live entries stay' );
+same( TBTTM_QSM::prune( $map, array( 5, 8, 20, 21, 30, 31 ) ), $map, 'deleted test: nothing removed while every test exists' );
 
 echo "\n{$pass} passed, {$fail} failed\n";
 exit( $fail ? 1 : 0 );
