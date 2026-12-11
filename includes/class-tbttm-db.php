@@ -308,6 +308,24 @@ class TBTTM_DB {
 	}
 
 	/**
+	 * Which of these test IDs still exist. One query, for the QSM import
+	 * map: an entry whose tests are all gone counts as not imported.
+	 *
+	 * @param int[] $ids Test IDs.
+	 * @return int[]
+	 */
+	public static function existing_test_ids( array $ids ) {
+		global $wpdb;
+		$ids = array_values( array_unique( array_filter( array_map( 'intval', $ids ) ) ) );
+		if ( ! $ids ) {
+			return array();
+		}
+		$table        = self::tests_table();
+		$placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
+		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM {$table} WHERE id IN ( {$placeholders} )", $ids ) ) );
+	}
+
+	/**
 	 * How many attempts a test has, finished or not. The QSM importer's Undo
 	 * refuses while there is any.
 	 *

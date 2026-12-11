@@ -146,7 +146,7 @@ class TBTTM_QSM_Admin {
 			);
 		}
 		$used = TBTTM_QSM::used_in();
-		$map  = TBTTM_QSM::map();
+		$map  = TBTTM_QSM::live_map(); // Drops imports whose tests were deleted.
 		$rows = array();
 		foreach ( TBTTM_QSM::quizzes() as $item ) {
 			$rows[] = TBTTM_QSM_Import::row( $item, $used, $map );
@@ -208,7 +208,7 @@ class TBTTM_QSM_Admin {
 			return null;
 		}
 		$item = TBTTM_QSM::quiz( $qsm_id );
-		return $item ? TBTTM_QSM_Import::row( $item, array(), TBTTM_QSM::map() ) : null;
+		return $item ? TBTTM_QSM_Import::row( $item, array(), TBTTM_QSM::live_map() ) : null;
 	}
 
 	private static function no_tables() {

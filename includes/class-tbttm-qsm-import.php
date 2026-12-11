@@ -26,7 +26,7 @@ class TBTTM_QSM_Import {
 	public static function import( $qsm_id, $user_id ) {
 		$qsm_id = (int) $qsm_id;
 
-		$map = TBTTM_QSM::map();
+		$map = TBTTM_QSM::live_map();
 		if ( isset( $map[ $qsm_id ] ) ) {
 			return self::in_map_error( $map[ $qsm_id ] );
 		}
@@ -48,7 +48,7 @@ class TBTTM_QSM_Import {
 	 */
 	private static function import_locked( $qsm_id, $user_id ) {
 		// Read the map again under the lock: a second request may have won.
-		$map = TBTTM_QSM::map();
+		$map = TBTTM_QSM::live_map();
 		if ( isset( $map[ $qsm_id ] ) ) {
 			return self::in_map_error( $map[ $qsm_id ] );
 		}
@@ -174,7 +174,7 @@ class TBTTM_QSM_Import {
 	 */
 	public static function ignore( $qsm_id, $on ) {
 		$qsm_id = (int) $qsm_id;
-		$map    = TBTTM_QSM::map();
+		$map    = TBTTM_QSM::live_map();
 		$entry  = $map[ $qsm_id ] ?? null;
 
 		if ( is_array( $entry ) && 'imported' === ( $entry['status'] ?? '' ) ) {
@@ -203,7 +203,7 @@ class TBTTM_QSM_Import {
 	 *
 	 * @param array $item { quiz, questions } from TBTTM_QSM.
 	 * @param array $used Published posts per quiz ID.
-	 * @param array $map  The import map.
+	 * @param array $map  The import map, from TBTTM_QSM::live_map().
 	 * @return array
 	 */
 	public static function row( array $item, array $used, array $map ) {
@@ -226,6 +226,11 @@ class TBTTM_QSM_Import {
 						'url'    => TBTTM_Urls::edit_url( (int) $test->id ),
 					);
 				}
+			}
+			if ( $tests && count( $tests ) < count( TBTTM_QSM::test_ids( $entry ) ) ) {
+				$notes = array( __( 'One of the two tests was deleted.', 'tbt-test-maker' ) );
+			} else {
+				$notes = array();
 			}
 		} elseif ( is_array( $entry ) && 'ignored' === ( $entry['status'] ?? '' ) ) {
 			$status = 'ignored';

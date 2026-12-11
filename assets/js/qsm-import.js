@@ -362,7 +362,7 @@
 				}
 			} );
 		}
-		if ( row.status === 'look' ) {
+		if ( row.status === 'look' || row.status === 'imported' ) {
 			row.notes.forEach( function ( note ) {
 				out.push( el( 'span', { className: 'tbttm-qsm__note', text: note } ) );
 			} );
