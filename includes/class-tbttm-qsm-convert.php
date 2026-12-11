@@ -384,7 +384,7 @@ class TBTTM_QSM_Convert {
 			$notes[] = "couldn't be read from QSM.";
 		}
 		$settings = self::q_settings( $q );
-		$body     = self::question_text( $q );
+		$body     = self::strip_number( self::question_text( $q ) );
 		if ( self::has_media( $q ) ) {
 			$notes[] = 'had a picture.';
 		}
@@ -478,6 +478,8 @@ class TBTTM_QSM_Convert {
 			}
 			$body = $title . "\n" . $body;
 		}
+
+		$body = self::strip_number( $body );
 
 		if ( self::is_one( $settings['case_sensitive'] ?? 0 ) ) {
 			$notes[] = ": QSM checked capital letters here; Test Maker doesn't.";
@@ -601,6 +603,19 @@ class TBTTM_QSM_Convert {
 			'body' => (string) $body,
 			'note' => $notes ? $notes[0] : '',
 		);
+	}
+
+	/**
+	 * A question body without the number a QSM author typed at its start
+	 * ("1. ", "12) "): Test Maker numbers questions itself, so it would show
+	 * twice. Only one number, only at the very start, and only when a "." or
+	 * ")" and a space follow it, so "1990 was a good year." stays as it is.
+	 *
+	 * @param string $body Plain question body.
+	 * @return string
+	 */
+	public static function strip_number( $body ) {
+		return (string) preg_replace( '/^\s*\d{1,3}\s*[.)]\s+/u', '', (string) $body, 1 );
 	}
 
 	/**

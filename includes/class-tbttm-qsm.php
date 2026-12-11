@@ -205,6 +205,59 @@ class TBTTM_QSM {
 	}
 
 	/**
+	 * The map without imports whose tests were all deleted in Test Maker:
+	 * those quizzes count as not imported again, so they can be imported
+	 * anew. The cleaned map is saved when anything was removed.
+	 *
+	 * @return array
+	 */
+	public static function live_map() {
+		$map = self::map();
+		$ids = array();
+		foreach ( $map as $entry ) {
+			if ( is_array( $entry ) && 'imported' === ( $entry['status'] ?? '' ) ) {
+				$ids = array_merge( $ids, self::test_ids( $entry ) );
+			}
+		}
+		$pruned = self::prune( $map, TBTTM_DB::existing_test_ids( $ids ) );
+		if ( count( $pruned ) !== count( $map ) ) {
+			self::save_map( $pruned );
+		}
+		return $pruned;
+	}
+
+	/**
+	 * Remove imported entries none of whose tests still exist. A split quiz
+	 * with one test left keeps its entry.
+	 *
+	 * @param array $map      The import map.
+	 * @param int[] $existing Test IDs that still exist.
+	 * @return array
+	 */
+	public static function prune( array $map, array $existing ) {
+		$existing = array_flip( array_map( 'intval', $existing ) );
+		foreach ( $map as $qsm_id => $entry ) {
+			if ( ! is_array( $entry ) || 'imported' !== ( $entry['status'] ?? '' ) ) {
+				continue;
+			}
+			$ids = self::test_ids( $entry );
+			if ( ! $ids ) {
+				continue;
+			}
+			$left = array_filter(
+				$ids,
+				static function ( $id ) use ( $existing ) {
+					return isset( $existing[ $id ] );
+				}
+			);
+			if ( ! $left ) {
+				unset( $map[ $qsm_id ] );
+			}
+		}
+		return $map;
+	}
+
+	/**
 	 * Save the map, never autoloaded.
 	 *
 	 * @param array $map Map.
