@@ -24,12 +24,16 @@ There's no prototype. This is a wp-admin tool for one admin, built from standard
 | How a test is written | Only through Test Maker's own code: `TBTTM_Validator` and then `TBTTM_DB::insert_test()`. The importer never writes SQL to Test Maker's tables. |
 | Owner | The admin who runs the import. |
 | Status | A quiz that converts **cleanly** passes `validate()` and is imported as **published**. A quiz that **needs a look** can be imported as a **draft** through `sanitise()`, listing what to fix. Publishing doesn't show it to anyone until 0.11.0 puts the shortcode in a lesson. |
-| Kind | All questions multiple choice → `choice`. All fill in the blank → `gap`. **Mixed** quizzes: decided by Mariusz after Phase 0. |
+| Kind | All questions multiple choice → `choice`. All fill in the blank → `gap`. Text/HTML sections don't count. **Mixed** (Mariusz, 11 Dec): the kind with more questions wins, and the other kind's questions are left out, each listed in `info` ("Question 3, multiple choice, left out"). It isn't a note, so a quiz can still be Ready. The one exception is a quiz whose smaller kind has **more than 5 questions** (today only quiz 17, *how to be happy in English*: 99 + 74). It is imported as **two tests**, "… (multiple choice)" and "… (fill in the gaps)", both in the map under the same QSM ID (`test_id` becomes `test_ids: [int, int]` for that entry only; readers accept both forms). |
+| Not a test | Mariusz (11 Dec): **only multiple choice and fill-in-the-gaps tests are imported.** A quiz with no multiple choice or fill-in-the-blank question is shown as **Can't import** ("A survey, flashcards or matching: not a test"). It has no Import button and doesn't count as to do. That covers today's 31 surveys, flashcard and matching quizzes and the 12 empty quizzes. They stay in QSM untouched. |
+| Which questions | **QSM's page list decides.** Phase 0 found that every quiz has `quiz_settings → pages` and 328 questions are on no page, so students never see them. The reader takes questions in page order and skips any question on no page, without a note. With no `pages` list, it uses `question_order`, then `question_id`. |
+| Correct answer by points | 165 quizzes are graded by points. When no answer in a multiple choice question has the correct flag, the answer with the highest points above 0 is the correct one. If two or more share it, or none is above 0, the question needs a look. |
+| More than 6 answers | Mariusz (11 Dec): needs a look ("Question 5 has 9 answers; Test Maker takes up to 6"). He fixes these himself. `OPTIONS_MAX` stays 6. |
 | Settings | **Title** = QSM quiz name. **Introduction** = QSM's text before the quiz, as plain text. **Pass mark** = QSM's passing percentage if one is set, else none. **Who can take it** = logged in if QSM requires login, otherwise open. **Certificate** = on if QSM's certificate is on for the quiz. **Feedback** = `now` if QSM shows the right answer after each question, otherwise `end`. **Bulls** = the site default. **Class**, **lesson** and **email result** stay empty or off. Phase 0 says where QSM keeps each of these. A setting QSM doesn't have keeps Test Maker's default. |
 | Text | Question and answer text becomes plain text: tags removed, `<br>` and `</p>` turned into line breaks, entities decoded, white space collapsed. Formatting (bold, italics, links) is lost. |
 | Remembering imports | One option, `tbttm_qsm_map` (autoload **no**): `{ "<qsm_id>": { "test_id": int, "imported_at": "Y-m-d H:i:s", "status": "imported" \| "ignored", "qsm_url": "/path/" } }`. `qsm_url` is the path of the QSM quiz's own page (the `qsm_quiz` post linked through its `quiz_id` meta), stored for 0.11.0's redirects. The keys are a data contract. |
 | No double import | A quiz in the map can't be imported again until its import is undone. |
-| Undo | Deletes the Test Maker test and its map entry, but only if the test has **no attempts** and hasn't been **saved since the import** (`updated_at` = `imported_at`). Otherwise it refuses: "This test has been changed or taken since the import. Delete it in Test Maker if you really want to." |
+| Undo | Deletes the Test Maker test and its map entry, but only if the test has **no attempts** and hasn't been **saved since the import** (`updated_at` = `imported_at`). Otherwise it refuses: "This test has been changed or taken since the import. Delete it in Test Maker if you really want to." For a split quiz, both tests must pass the check, and both are deleted together. |
 | Ignore | Any quiz can be marked **Ignore** (old copies, tests of QSM itself). Ignored quizzes leave the to-do counts. **Show again** brings one back. |
 | Schema | No change. `TBTTM_DB_VERSION` stays `1.1`. |
 
@@ -40,7 +44,7 @@ QSM's type numbers below are a guide. Phase 0 confirms them from QSM's source.
 | QSM question | Becomes | Needs a look when… |
 |---|---|---|
 | Multiple choice (vertical, horizontal, drop-down) | `choice`. Body = question text. Options = the answers in order. `correct` = the answer marked correct. | no answer or more than one is marked correct · fewer than 2 or more than 6 answers · an answer is longer than 300 characters |
-| Fill in the blank (`%BLANK%` in the text) | `gap`. Each `%BLANK%` is replaced, in order, by `[answers]`. **As many answers as blanks:** one answer per blank, in order. **One blank, several answers:** all are accepted, `[a\|b\|c]`. An answer that is only `-`, `–` or `—` becomes `[-\|x\|0]`, as in 0.9.0. | answers and blanks don't match in any of these ways · an answer holds `[`, `]` or `\|` · more than 6 accepted answers in one gap · an answer longer than 100 characters · no `%BLANK%` in the text |
+| Fill in the blank (type 14, and the add-on's text type `fill-in-the-blank` if Phase 0 confirms it is stored the same way) (`%BLANK%` in the text) | `gap`. Each `%BLANK%` is replaced, in order, by `[answers]`. **As many answers as blanks:** one answer per blank, in order. **One blank, several answers:** all are accepted, `[a\|b\|c]`. An answer that is only `-`, `–` or `—` becomes `[-\|x\|0]`, as in 0.9.0. | answers and blanks don't match in any of these ways · an answer holds `[`, `]` or `\|` · more than 6 accepted answers in one gap · an answer longer than 100 characters · no `%BLANK%` in the text |
 | Text/HTML section (an information block, not a question) | Left out. | Never. A note says "1 information block left out". |
 | Any other type (multiple response, short answer, paragraph, number, date…) | Left out. | Always: "Question 7 is a type Test Maker doesn't have (Multiple response)." |
 | Any question or answer with `<img`, `<iframe`, `<audio`, `<video` or `[audio`/`[video` | Converted as text. | Always: "Question 4 had a picture." Test Maker questions are text only. |
@@ -50,6 +54,14 @@ A quiz also needs a look when it has **no questions** left after conversion, **m
 ---
 
 ## Phase 0 — read-only, then stop and report
+
+**Status (11 Dec 2026):** Claude ran the queries in step 3 in phpMyAdmin, and Mariusz made the decisions in step 6. The numbers are in `docs/PHASE0-0.10.0-RESULTS.md` (the project file `TBT-Test-Maker-0.10.0-Phase0-RESULTS.md`), and the decisions are now in **Decisions** above. Steps 2, 4 and 5 still need doing from the code. In step 2, also confirm:
+- what QSM types 15, 18 and the text type `fill-in-the-blank` are (probably from the active add-on `qsm-advance-question`)
+- the exact shape of `quiz_settings → pages`
+- how the certificate add-on stores "on" for a quiz
+- the points field in `answer_array`
+
+Report, and stop only if something contradicts the decisions.
 
 1. Confirm `main` is at **0.9.0** with nothing else in flight, and the checks in `CLAUDE.md` pass. **Hard stop** if not.
 2. **QSM's data, from its source.** Report, with file and function:
@@ -94,7 +106,9 @@ A quiz also needs a look when it has **no questions** left after conversion, **m
   `bulls: null` means "use the site default". Task 3 fills it in.
 - `plain( string $html ): string` turns HTML into text as described under **Text**.
 - `gap_body( string $text, array $answers ): array{body:string, note:string}` implements the fill-in-the-blank rules.
-- Mixed quizzes: as Mariusz decided in Phase 0.
+- Mixed quizzes, "not a test", page order and points: as in **Decisions**. A split quiz returns two payloads (`payloads[]`). Every other quiz returns one.
+- Introduction: QSM's default "Welcome to your %QUIZ_NAME%" becomes empty. Any other `%VARIABLE%` is removed, with an info line.
+- Certificate: on only if QSM's certificate setting is actually enabled for the quiz (Phase 0), not just because the key exists.
 
 ## Task 2 — The reader (`includes/class-tbttm-qsm.php`)
 
@@ -138,13 +152,15 @@ Bulk import is the screen calling `import` one quiz at a time, so no request can
 Loaded only on this admin page. Vanilla JS. Standard admin markup, with no colour values of its own.
 
 1. **No QSM tables:** a notice: "There are no QSM tables in this database, so there is nothing to import."
-2. **Summary line:** "202 QSM quizzes: 150 ready · 30 need a look · 12 imported · 10 ignored." (Real numbers.)
-3. **Filters**, as links: All · Ready · Needs a look · Imported · Ignored. Plus a search box on the title.
+2. **Summary line:** "245 QSM quizzes: 170 ready · 32 need a look · 0 imported · 0 ignored · 43 can't import." (Real numbers.)
+3. **Filters**, as links: All · Ready · Needs a look · Imported · Ignored · Can't import. Plus a search box on the title. The default view is **All** without the Can't import rows.
 4. **Table** `widefat striped`, columns: **QSM ID · Title · Questions** (e.g. `12 · fill in the gaps`) **· Used in** (`3 lessons`, or `—`) **· Status · Actions**.
    - Ready: status "Ready". Actions: **Preview · Import · Ignore**.
    - Needs a look: status "Needs a look", with the notes under it (small text, one per line). Actions: **Preview · Import as draft · Ignore**.
    - Imported: "Imported, published" or "Imported, draft" with **Open in Test Maker**. Actions: **Undo**.
    - Ignored: "Ignored". Actions: **Show again**.
+   - Can't import: "Can't import: a survey, flashcards or matching" (or "no questions"). No actions.
+   - A split quiz (17) shows "Imports as 2 tests" under its status. Once imported, it shows both **Open in Test Maker** links.
 5. **Preview** opens a row under the quiz: its settings in one line (kind, pass mark, who can take it, certificate, feedback), then the questions as Test Maker shows them in Teacher Mode, with the right answer marked. Gaps appear as blue chips, as in the builder's answer key. Info lines and notes go under it.
 6. **Import all ready (150)** above the table. It confirms first: "Import 150 quizzes as published tests? Nothing changes in your lessons until the next step." Then it imports one at a time, with a progress line ("Importing 37 of 150…") and **Stop**. Each row updates as it finishes. A failure is shown on its row and the run goes on.
 7. A footer line: "Importing doesn't change your lessons or QSM. The next release swaps the quizzes in your lessons."
@@ -160,7 +176,12 @@ Plain PHP fixtures, no WordPress:
 - `<img` in a question gives "had a picture". A text/HTML section gives an info line, not a note.
 - An unknown type gives its note with the type's name.
 - A quiz with only text/HTML sections gives "no questions".
-- Mixed quiz: as Mariusz decided.
+- Mixed quiz with 1 multiple choice and 12 gaps → one `gap` test and an info line, no note. A quiz with 99 + 74 → two payloads.
+- A quiz with only Polar, type 15 or type 18 questions → "not a test". A quiz with no questions → "not a test" (no questions).
+- Page order: questions follow `pages`, and a question on no page is left out. With no `pages`, `question_order` decides.
+- Points: no correct flag, highest points 2 → that answer is correct. Two answers share the top points → note.
+- 9 answers → the "takes up to 6" note.
+- Introduction "Welcome to your %QUIZ_NAME%" → empty.
 - Settings: pass percentage, login, feedback and certificate map as in **Decisions**. Missing settings keep the defaults.
 
 ## Task 7 — Finish
@@ -178,7 +199,12 @@ Plain PHP fixtures, no WordPress:
 ## Acceptance (Mariusz, live)
 
 **Before**
-- [ ] Phase 0 numbers pasted and the mixed-quiz decision made.
+- [x] Phase 0 numbers collected and decisions made (11 Dec).
+
+**Counts**
+- [ ] The summary line's total is 245, and Can't import shows about 43 quizzes, none of them a multiple choice or fill-in-the-gaps test.
+- [ ] Quiz 17 shows "Imports as 2 tests". Quizzes 51, 70, 77, 166 and 168 are Ready as fill-in-the-gaps tests, with the stray question listed as left out.
+- [ ] A quiz whose page list hides questions imports only the questions students saw in QSM.
 
 **Screen**
 - [ ] **TBT Hub → Import from QSM** opens. The summary line adds up to the number of QSM quizzes from Phase 0 3a.

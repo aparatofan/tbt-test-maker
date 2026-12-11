@@ -5,7 +5,7 @@ Keep this file concise. It is loaded at the start of every Claude Code session.
 ## Start here
 
 - Work from the task, not from a full-repository scan.
-- The current release is specified in `docs/SPEC-0.9.0.md`. Follow it in order. Phase 0 is read-only and ends with a report; do not edit anything before Mariusz answers it.
+- The current release is specified in `docs/SPEC-0.10.0.md`. Follow it in order. Phase 0 is read-only and ends with a report; do not edit anything before Mariusz answers it.
 - The last builder stage follows docs/APPROVE-AND-SHARE-STANDARD.md; Drill is the reference.
 - `docs/prototypes/*.html` are the approved designs. Where the spec and a prototype disagree, the spec wins; where the spec is silent, the prototype decides.
 - First inspect `git status`, then read only the files named in the task or located by targeted search.
@@ -36,6 +36,7 @@ Keep this file concise. It is loaded at the start of every Claude Code session.
 - TBT Notes and TBT Hub are optional. The plugin must work when they are absent.
 - Teacher-page lists and mutations are owner-scoped, including for administrators.
 - Never change `TBTTM_DB_VERSION` unless there is a real schema change. Stored column names are data contracts: add, never rename.
+- The QSM importer only reads QSM's tables and writes tests only through `TBTTM_Validator` and `TBTTM_DB::insert_test()`. `tbttm_qsm_map` remembers what was imported.
 
 ## Security rules
 
@@ -55,6 +56,7 @@ php tests/test-results.php
 php tests/test-certificate.php
 php tests/test-finish.php
 php tests/test-answer-key.php
+php tests/test-qsm.php
 node tests/test-parse.js
 ```
 
