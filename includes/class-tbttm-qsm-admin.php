@@ -50,9 +50,10 @@ class TBTTM_QSM_Admin {
 		}
 		TBTTM_Assets::register_shared();
 		wp_enqueue_style( 'tbttm-qsm-import', TBTTM_URL . 'assets/css/qsm-import.css', array( 'tbt-tokens' ), TBTTM_VERSION );
-		wp_enqueue_script( 'tbttm-qsm-import', TBTTM_URL . 'assets/js/qsm-import.js', array(), TBTTM_VERSION, true );
+		$script = 'switch' === self::tab() ? 'qsm-switch' : 'qsm-import';
+		wp_enqueue_script( 'tbttm-' . $script, TBTTM_URL . 'assets/js/' . $script . '.js', array(), TBTTM_VERSION, true );
 		wp_add_inline_script(
-			'tbttm-qsm-import',
+			'tbttm-' . $script,
 			'window.tbttmQsm = ' . wp_json_encode(
 				array(
 					'root'  => esc_url_raw( rest_url( TBTTM_Rest::NS . '/qsm/' ) ),
@@ -67,16 +68,49 @@ class TBTTM_QSM_Admin {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
+		$tab  = self::tab();
+		$base = menu_page_url( self::SLUG, false );
 		echo '<div class="wrap tbttm-qsm">';
 		echo '<h1>' . esc_html__( 'Import from QSM', 'tbt-test-maker' ) . '</h1>';
+		echo '<nav class="nav-tab-wrapper wp-clearfix" aria-label="' . esc_attr__( 'Import from QSM', 'tbt-test-maker' ) . '">';
+		foreach ( array( 'import' => __( 'Import', 'tbt-test-maker' ), 'switch' => __( 'Switch lessons', 'tbt-test-maker' ) ) as $key => $label ) {
+			$url = 'import' === $key ? $base : add_query_arg( 'tab', $key, $base );
+			printf(
+				'<a href="%1$s" class="nav-tab%2$s"%3$s>%4$s</a>',
+				esc_url( $url ),
+				$tab === $key ? ' nav-tab-active' : '',
+				$tab === $key ? ' aria-current="page"' : '',
+				esc_html( $label )
+			);
+		}
+		echo '</nav>';
+
+		if ( 'switch' === $tab ) {
+			echo '<div id="tbttm-qsm-switch"><p>' . esc_html__( 'Reading the lessons…', 'tbt-test-maker' ) . '</p></div>';
+			echo '<noscript><div class="notice notice-error inline"><p>' . esc_html__( 'This screen needs JavaScript.', 'tbt-test-maker' ) . '</p></div></noscript>';
+			echo '<p class="description tbttm-qsm__footer">' . esc_html__( "After switching, deactivate QSM and its add-ons in Plugins. Lessons whose quiz wasn't imported then show nothing in its place until you rebuild it.", 'tbt-test-maker' ) . '</p>';
+			echo '</div>';
+			return;
+		}
+
 		if ( ! TBTTM_QSM::available() ) {
 			echo '<div class="notice notice-info inline"><p>' . esc_html__( 'There are no QSM tables in this database, so there is nothing to import.', 'tbt-test-maker' ) . '</p></div>';
 		} else {
 			echo '<div id="tbttm-qsm-app"><p>' . esc_html__( 'Reading the QSM quizzes…', 'tbt-test-maker' ) . '</p></div>';
 			echo '<noscript><div class="notice notice-error inline"><p>' . esc_html__( 'This screen needs JavaScript.', 'tbt-test-maker' ) . '</p></div></noscript>';
 		}
-		echo '<p class="description tbttm-qsm__footer">' . esc_html__( "Importing doesn't change your lessons or QSM. The next release swaps the quizzes in your lessons.", 'tbt-test-maker' ) . '</p>';
+		echo '<p class="description tbttm-qsm__footer">' . esc_html__( "Importing doesn't change your lessons or QSM. The Switch lessons tab swaps the quizzes in your lessons.", 'tbt-test-maker' ) . '</p>';
 		echo '</div>';
+	}
+
+	/**
+	 * The open tab: 'import' or 'switch'.
+	 *
+	 * @return string
+	 */
+	private static function tab() {
+		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		return 'switch' === $tab ? 'switch' : 'import';
 	}
 
 	/* ---------------------------------------------------------------------
@@ -112,6 +146,46 @@ class TBTTM_QSM_Admin {
 				'args'                => $id,
 			)
 		);
+		// Switch lessons.
+		register_rest_route(
+			TBTTM_Rest::NS,
+			'/qsm/switch/posts',
+			array(
+				'methods'             => WP_REST_Server::READABLE,
+				'permission_callback' => $can,
+				'callback'            => array( $this, 'switch_list' ),
+			)
+		);
+		register_rest_route(
+			TBTTM_Rest::NS,
+			'/qsm/switch/posts/(?P<id>\d+)',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'permission_callback' => $can,
+				'callback'            => array( $this, 'switch_post' ),
+				'args'                => $id,
+			)
+		);
+		register_rest_route(
+			TBTTM_Rest::NS,
+			'/qsm/switch/posts/(?P<id>\d+)/undo',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'permission_callback' => $can,
+				'callback'            => array( $this, 'switch_undo' ),
+				'args'                => $id,
+			)
+		);
+		register_rest_route(
+			TBTTM_Rest::NS,
+			'/qsm/switch/undo-all',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'permission_callback' => $can,
+				'callback'            => array( $this, 'switch_undo_all' ),
+			)
+		);
+
 		foreach ( array( 'import', 'undo', 'ignore' ) as $action ) {
 			register_rest_route(
 				TBTTM_Rest::NS,
@@ -194,6 +268,32 @@ class TBTTM_QSM_Admin {
 			return $result;
 		}
 		return rest_ensure_response( array( 'quiz' => self::fresh_row( (int) $request['id'] ) ) );
+	}
+
+	public function switch_list() {
+		return rest_ensure_response( array( 'posts' => TBTTM_QSM_Switch::posts() ) );
+	}
+
+	public function switch_post( WP_REST_Request $request ) {
+		$result = TBTTM_QSM_Switch::switch_post( (int) $request['id'] );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		return rest_ensure_response( array( 'post' => TBTTM_QSM_Switch::row( (int) $request['id'] ) ) );
+	}
+
+	public function switch_undo( WP_REST_Request $request ) {
+		$result = TBTTM_QSM_Switch::undo_post( (int) $request['id'] );
+		if ( is_wp_error( $result ) ) {
+			return $result;
+		}
+		return rest_ensure_response( array( 'post' => TBTTM_QSM_Switch::row( (int) $request['id'] ) ) );
+	}
+
+	public function switch_undo_all() {
+		$result          = TBTTM_QSM_Switch::undo_all();
+		$result['posts'] = TBTTM_QSM_Switch::posts();
+		return rest_ensure_response( $result );
 	}
 
 	/**
