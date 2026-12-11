@@ -153,3 +153,27 @@
 .tbttm-qsm__lines p {
 	margin: 2px 0;
 }
+
+/* ---------- Switch lessons ---------- */
+
+.tbttm-qsm .nav-tab-wrapper {
+	margin-bottom: 4px;
+}
+
+.tbttm-qsm__quizzes {
+	margin: 0;
+}
+
+.tbttm-qsm__quizzes li {
+	margin: 0 0 2px;
+}
+
+.tbttm-qsm__quizzes .tbttm-qsm__info {
+	display: inline;
+	font-size: inherit;
+}
+
+.tbttm-qsm__switch th:first-child,
+.tbttm-qsm__switch td:first-child {
+	width: 24%;
+}

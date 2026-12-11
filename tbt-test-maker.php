@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       TBT Test Maker
  * Description:       Tests for The Blue Tree, with multiple choice and fill-in-the-gaps questions. Teachers build a test or import its questions from Excel, and can attach it to a TBT Notes class. A test is for logged-in students or open to anyone with the link; either way it is taken one question at a time, with every answer saved as it is given, and the result shown at the end, in points: one per multiple choice question, one per gap. A test can give a PDF certificate and email the student their result. Scoring happens on the server.
- * Version:           0.10.1
+ * Version:           0.11.0
  * Requires at least: 6.0
  * Requires PHP:      8.0
  * Author:            TBT
@@ -12,7 +12,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TBTTM_VERSION', '0.10.1' );
+define( 'TBTTM_VERSION', '0.11.0' );
 define( 'TBTTM_DB_VERSION', '1.1' );
 define( 'TBTTM_PLUGIN_FILE', __FILE__ );
 define( 'TBTTM_DIR', plugin_dir_path( __FILE__ ) );
@@ -44,6 +44,8 @@ require_once TBTTM_DIR . 'includes/class-tbttm-qsm-convert.php';
 require_once TBTTM_DIR . 'includes/class-tbttm-qsm.php';
 require_once TBTTM_DIR . 'includes/class-tbttm-qsm-import.php';
 require_once TBTTM_DIR . 'includes/class-tbttm-qsm-admin.php';
+require_once TBTTM_DIR . 'includes/class-tbttm-qsm-switch.php';
+require_once TBTTM_DIR . 'includes/class-tbttm-qsm-legacy.php';
 
 /**
  * Register this plugin on the TBT Hub Overview page.
@@ -85,6 +87,7 @@ add_action( 'plugins_loaded', function () {
 	new TBTTM_Notes_Bridge();
 	new TBTTM_Mail();
 	new TBTTM_QSM_Admin();
+	new TBTTM_QSM_Legacy(); // Keep after QSM is removed: redirects and quiet leftovers.
 
 	if ( is_admin() ) {
 		new TBTTM_Settings();
