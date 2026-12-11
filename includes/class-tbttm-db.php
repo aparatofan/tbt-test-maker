@@ -308,6 +308,19 @@ class TBTTM_DB {
 	}
 
 	/**
+	 * How many attempts a test has, finished or not. The QSM importer's Undo
+	 * refuses while there is any.
+	 *
+	 * @param int $test_id Test ID.
+	 * @return int
+	 */
+	public static function count_attempts( $test_id ) {
+		global $wpdb;
+		$table = self::attempts_table();
+		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE test_id = %d", (int) $test_id ) );
+	}
+
+	/**
 	 * A class's published tests, newest first, with their question counts.
 	 * For TBT Notes: scoped by class, not by owner, because the readers are
 	 * the class's students.
