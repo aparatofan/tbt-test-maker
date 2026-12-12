@@ -1125,6 +1125,9 @@
 			// '' until a new test's kind is chosen; a saved test always has one.
 			kind: src ? ( src.kind === 'gap' ? 'gap' : 'choice' ) : '',
 			title: src ? src.title : '',
+			area: src && src.area || '',
+			level: src && src.level || '',
+			tags: src && src.tags || '',
 			intro: src ? src.intro : '',
 			image_id: src ? src.image_id : 0,
 			image_url: src ? src.image_url : '',
@@ -1568,6 +1571,14 @@
 				+ '<span class="tbttm-hint">' + ( locked ? 'To change the type, delete the questions first.' : 'Every question in the test is this kind.' ) + '</span></div>'
 				+ '<div class="tbttm-field"><label class="tbttm-field__label" for="tbttm-f-title">Title</label>'
 				+ '<input class="tbttm-input tbttm-input--content" id="tbttm-f-title" type="text" maxlength="200" data-f="title" value="' + esc( d.title ) + '" placeholder="e.g. Expressing Opinions in English"></div>'
+				+ '<div class="tbttm-field"><label class="tbttm-field__label" for="tbttm-f-area">Area</label>'
+				+ '<select class="tbttm-input" id="tbttm-f-area" data-f="area"><option value="">Not classified</option>'
+				+ [ 'grammar', 'vocabulary' ].map( function ( a ) { return '<option value="' + a + '"' + ( d.area === a ? ' selected' : '' ) + '>' + ( a.charAt( 0 ).toUpperCase() + a.slice( 1 ) ) + '</option>'; } ).join( '' ) + '</select></div>'
+				+ '<div class="tbttm-field"><label class="tbttm-field__label" for="tbttm-f-level">CEF level</label>'
+				+ '<select class="tbttm-input" id="tbttm-f-level" data-f="level"><option value="">Not classified</option>'
+				+ [ 'A1', 'A2', 'B1', 'B2', 'C1', 'C2' ].map( function ( l ) { return '<option' + ( d.level === l ? ' selected' : '' ) + '>' + l + '</option>'; } ).join( '' ) + '</select></div>'
+				+ '<div class="tbttm-field"><label class="tbttm-field__label" for="tbttm-f-tags">Tags</label>'
+				+ '<input class="tbttm-input" id="tbttm-f-tags" data-f="tags" maxlength="1000" value="' + esc( d.tags ) + '" placeholder="articles, business English, fixed expressions"><span class="tbttm-hint">Separate tags with commas. Classified, published open tests outside a class can appear in the public test catalogue.</span></div>'
 				+ '<div class="tbttm-field"><label class="tbttm-field__label" for="tbttm-f-intro">Introduction</label>'
 				+ '<textarea class="tbttm-input tbttm-input--content" id="tbttm-f-intro" maxlength="1000" data-f="intro" placeholder="' + ( d.kind === 'gap' ? 'e.g. Write a, an or the. If no word is needed, write -.' : 'One or two sentences the student reads before starting.' ) + '">' + esc( d.intro ) + '</textarea></div>'
 				+ '<div class="tbttm-field"><span class="tbttm-field__label">Feature image</span>'
@@ -1652,6 +1663,9 @@
 		function basePayload( status ) {
 			return {
 				title: d.title,
+				area: d.area,
+				level: d.level,
+				tags: d.tags,
 				intro: d.intro,
 				image_id: d.image_id || 0,
 				feedback: d.feedback,
@@ -1737,6 +1751,9 @@
 				var firstSave = ! d.id;
 				d.id = res.id;
 				d.status = res.status;
+				d.area = res.area || '';
+				d.level = res.level || '';
+				d.tags = res.tags || '';
 				d.slug = res.slug;
 				d.url = res.url;
 				d.preview_url = res.preview_url || '';
