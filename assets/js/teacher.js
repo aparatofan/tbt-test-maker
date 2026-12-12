@@ -1573,7 +1573,7 @@
 				+ '<input class="tbttm-input tbttm-input--content" id="tbttm-f-title" type="text" maxlength="200" data-f="title" value="' + esc( d.title ) + '" placeholder="e.g. Expressing Opinions in English"></div>'
 				+ '<div class="tbttm-field"><label class="tbttm-field__label" for="tbttm-f-area">Area</label>'
 				+ '<select class="tbttm-input" id="tbttm-f-area" data-f="area"><option value="">Not classified</option>'
-				+ [ 'grammar', 'vocabulary' ].map( function ( a ) { return '<option value="' + a + '"' + ( d.area === a ? ' selected' : '' ) + '>' + ( a.charAt( 0 ).toUpperCase() + a.slice( 1 ) ) + '</option>'; } ).join( '' ) + '</select></div>'
+				+ [ 'grammar', 'vocabulary', 'functions' ].map( function ( a ) { return '<option value="' + a + '"' + ( d.area === a ? ' selected' : '' ) + '>' + ( a.charAt( 0 ).toUpperCase() + a.slice( 1 ) ) + '</option>'; } ).join( '' ) + '</select></div>'
 				+ '<div class="tbttm-field"><label class="tbttm-field__label" for="tbttm-f-level">CEF level</label>'
 				+ '<select class="tbttm-input" id="tbttm-f-level" data-f="level"><option value="">Not classified</option>'
 				+ [ 'A1', 'A2', 'B1', 'B2', 'C1', 'C2' ].map( function ( l ) { return '<option' + ( d.level === l ? ' selected' : '' ) + '>' + l + '</option>'; } ).join( '' ) + '</select></div>'

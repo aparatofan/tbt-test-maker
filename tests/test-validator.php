@@ -111,6 +111,7 @@ same( $clean['bulls'], true, 'valid: bulls on' );
 
 $classified = $v->validate( test( array( 'area' => 'grammar', 'level' => 'B1', 'tags' => 'articles, a, an, the, Business English' ) ) );
 same( $classified['area'], 'grammar', 'classification: area' );
+same( $v->sanitise( array( 'area' => 'functions' ) )['area'], 'functions', 'classification: functions' );
 same( $classified['level'], 'B1', 'classification: level' );
 same( $classified['tags'], 'articles, a, an, the, Business English', 'classification: tags' );
 $invalid = $v->sanitise( array( 'area' => 'other', 'level' => 'C3', 'tags' => '<b>words</b>' ) );

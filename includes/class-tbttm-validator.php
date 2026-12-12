@@ -79,7 +79,7 @@ class TBTTM_Validator {
 			'kind'      => $kind,
 			'title'     => self::cut( $title, self::TITLE_MAX ),
 			'intro'     => self::cut( $intro, self::INTRO_MAX ),
-			'area'      => in_array( $raw['area'] ?? '', array( 'grammar', 'vocabulary' ), true ) ? $raw['area'] : '',
+			'area'      => in_array( $raw['area'] ?? '', array( 'grammar', 'vocabulary', 'functions' ), true ) ? $raw['area'] : '',
 			'level'     => in_array( $raw['level'] ?? '', array( 'A1', 'A2', 'B1', 'B2', 'C1', 'C2' ), true ) ? $raw['level'] : '',
 			'tags'      => self::cut( self::text( $raw['tags'] ?? '' ), 1000 ),
 			'image_id'  => isset( $raw['image_id'] ) && is_numeric( $raw['image_id'] ) ? max( 0, (int) $raw['image_id'] ) : 0,
