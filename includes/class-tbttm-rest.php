@@ -454,6 +454,9 @@ class TBTTM_Rest {
 			'slug'      => (string) $row->slug,
 			'title'     => (string) $row->title,
 			'intro'     => (string) $row->intro,
+			'area'      => (string) ( $row->area ?? '' ),
+			'level'     => (string) ( $row->level ?? '' ),
+			'tags'      => (string) ( $row->tags ?? '' ),
 			'image_id'  => $image ? $image_id : 0,
 			'image_url' => $image ? (string) $image : '',
 			'status'    => (string) $row->status,
@@ -647,6 +650,11 @@ class TBTTM_Rest {
 		}
 
 		$params = (array) $request->get_json_params();
+		foreach ( array( 'area', 'level', 'tags' ) as $field ) {
+			if ( ! array_key_exists( $field, $params ) ) {
+				$params[ $field ] = $row->$field ?? '';
+			}
+		}
 		$status = self::requested_status( $params );
 		$clean  = self::clean( $params, $status );
 		if ( is_wp_error( $clean ) ) {

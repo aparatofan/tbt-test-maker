@@ -109,6 +109,15 @@ same( $clean['pass_mark'], null, 'valid: empty pass mark is null' );
 same( $clean['feedback'], 'end', 'valid: feedback end' );
 same( $clean['bulls'], true, 'valid: bulls on' );
 
+$classified = $v->validate( test( array( 'area' => 'grammar', 'level' => 'B1', 'tags' => 'articles, a, an, the, Business English' ) ) );
+same( $classified['area'], 'grammar', 'classification: area' );
+same( $classified['level'], 'B1', 'classification: level' );
+same( $classified['tags'], 'articles, a, an, the, Business English', 'classification: tags' );
+$invalid = $v->sanitise( array( 'area' => 'other', 'level' => 'C3', 'tags' => '<b>words</b>' ) );
+same( $invalid['area'], '', 'classification: reject invalid area' );
+same( $invalid['level'], '', 'classification: reject invalid level' );
+same( $invalid['tags'], 'words', 'classification: sanitize tags' );
+
 /* ---------- publishing rules ---------- */
 
 same( error_code( $v->validate( test( array( 'title' => '   ' ) ) ) ), 'tbttm_no_title', 'publish: title required' );
